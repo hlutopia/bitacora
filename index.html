@@ -24,7 +24,6 @@
     h1 { font-size: 1.3rem; margin: 0 0 4px 0; color: var(--primary); text-align: center; }
     p.subtitle { text-align: center; font-size: 0.85rem; color: #6c757d; margin: 0 0 14px 0; }
     
-    /* Barra de estado offline/sincronización */
     .sync-bar { background: #e9ecef; border-radius: 8px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-left: 4px solid var(--primary); }
     .sync-bar.has-pending { background: #fff3cd; border-left-color: var(--warning); }
     .sync-count { font-weight: bold; font-size: 0.9rem; }
@@ -33,18 +32,17 @@
     .btn:active { opacity: 0.9; }
     .btn-sync { background: var(--warning); color: #212529; width: auto; padding: 8px 14px; font-size: 0.85rem; }
     .btn-success { background: var(--success); }
-    .btn-add-opt { background: #6c757d; font-size: 0.8rem; padding: 4px 8px; margin-top: 4px; width: auto; }
+    .btn-add-opt { background: #6c757d; font-size: 0.8rem; padding: 4px 8px; margin-top: 4px; width: auto; color: white; border-radius: 4px; border: none; }
 
     .form-group { margin-bottom: 14px; }
     label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; }
-    input[type="text"], input[type="datetime-local"], select, textarea { width: 100%; padding: 12px; border: 1.5px solid #ced4da; border-radius: 8px; font-size: 1rem; background: #fff; }
+    input[type="text"], input[type="datetime-local"], select, textarea { width: 100%; padding: 12px; border: 1.5px solid #ced4da; border-radius: 8px; font-size: 0.95rem; background: #fff; }
     input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: none; }
     
-    .checkbox-group { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
-    .checkbox-label { font-weight: normal; font-size: 0.9rem; display: flex; align-items: center; gap: 6px; cursor: pointer; }
-    .checkbox-label input { width: 18px; height: 18px; }
+    .checkbox-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; background: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #e9ecef; }
+    .checkbox-label { font-weight: normal; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; cursor: pointer; background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dee2e6; }
+    .checkbox-label input { width: 16px; height: 16px; }
 
-    /* Galería de fotos adjuntas */
     .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
     .photo-thumb { position: relative; aspect-ratio: 1; border-radius: 6px; overflow: hidden; border: 1px solid #ddd; }
     .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -54,6 +52,7 @@
     .status-msg { padding: 12px; border-radius: 8px; margin-bottom: 16px; text-align: center; font-weight: 600; display: none; }
     .status-msg.success { background: #d4edda; color: #155724; display: block; }
     .status-msg.info { background: #d1ecf1; color: #0c5460; display: block; }
+    .status-msg.danger { background: #f8d7da; color: #721c24; display: block; }
   </style>
 </head>
 <body>
@@ -85,12 +84,13 @@
           <option value="Muelle 1 - Brazo 5">Muelle 1 - Brazo 5</option>
           <option value="Muelle 2">Muelle 2</option>
           <option value="Muelle 3">Muelle 3</option>
+          <option value="Muelle 4">Muelle 4</option>
           <option value="Punto Cero">Punto Cero</option>
           <option value="Punta Chávez">Punta Chávez</option>
           <option value="Tráiler / Depósito">Tráiler / Depósito</option>
           <option value="Taller Externo">Taller Externo</option>
         </select>
-        <button type="button" class="btn btn-add-opt" onclick="agregarOpcion('ubicacion', 'Nueva Ubicación:')">+ Otra ubicación</button>
+        <button type="button" class="btn btn-add-opt" onclick="agregarOpcion('ubicacion', 'Nombre de la Nueva Ubicación:')">+ Otra ubicación</button>
       </div>
 
       <!-- Caso / Expediente -->
@@ -99,17 +99,18 @@
         <select id="idCaso" required>
           <option value="">-- Seleccionar Caso --</option>
           <option value="CASO-B2-CIL01">CASO-B2-CIL01 (Cilindro Brazo 2)</option>
-          <option value="CASO-VALV-02">CASO-VALV-02 (Válvulas Shut-Off)</option>
+          <option value="CASO-VALV-02">CASO-VALV-02 (Válvula Crudo / Shut-Off)</option>
+          <option value="CASO-ACTUADOR-01">CASO-ACTUADOR-01 (Actuador de Válvula)</option>
           <option value="CASO-OBRA-CAL01">CASO-OBRA-CAL01 (Calicatas Punta Chávez)</option>
           <option value="CASO-GANG-01">CASO-GANG-01 (Escala Gangway)</option>
         </select>
-        <button type="button" class="btn btn-add-opt" onclick="agregarOpcion('idCaso', 'Nombre del Nuevo Caso/Equipo:')">+ Crear nuevo Caso</button>
+        <button type="button" class="btn btn-add-opt" onclick="agregarOpcion('idCaso', 'Identificador del Nuevo Caso/Equipo:')">+ Crear nuevo Caso</button>
       </div>
 
       <!-- Descripción de Actividades -->
       <div class="form-group">
         <label for="actividad">Descripción de la Actividad:</label>
-        <textarea id="actividad" rows="3" placeholder="Detalle del trabajo ejecutado, avances, personal..." required></textarea>
+        <textarea id="actividad" rows="3" placeholder="Detalle del trabajo ejecutado, avances, hallazgos..." required></textarea>
       </div>
 
       <!-- Estado del Caso -->
@@ -119,27 +120,60 @@
           <option value="En ejecución">En ejecución</option>
           <option value="En diagnóstico">En diagnóstico</option>
           <option value="En pruebas funcionales">En pruebas funcionales</option>
-          <option value="Pausado (espera permisos/clima/insumos)">Pausado (permiso/clima)</option>
+          <option value="Pausado (espera permisos/clima/insumos)">Pausado (permiso/clima/insumos)</option>
           <option value="Concluido">Concluido</option>
         </select>
       </div>
 
-      <!-- Personal Utopía -->
+      <!-- Personal Utopía / LA ALIADA -->
       <div class="form-group">
-        <label for="personalUtopia">Personal Utopía / Aliada:</label>
-        <input type="text" id="personalUtopia" placeholder="Ej: Cristian G., Josué L., Richard M. (3 Pax)" required>
+        <label for="personalUtopia">Personal Utopía / LA ALIADA:</label>
+        <select id="personalUtopia" required>
+          <option value="">-- Seleccionar Personal --</option>
+          <option value="Cristian Gutiérrez">Cristian Gutiérrez</option>
+          <option value="Josué Lacava">Josué Lacava</option>
+          <option value="Jorge Lacava">Jorge Lacava</option>
+          <option value="Richard Morello">Richard Morello</option>
+          <option value="Cidick">Cidick</option>
+          <option value="Nevis">Nevis</option>
+          <option value="Yare">Yare</option>
+          <option value="Maikol">Maikol</option>
+          <option value="Gabriel">Gabriel</option>
+          <option value="Wilfredo Arteaga">Wilfredo Arteaga</option>
+          <option value="Cuadrilla Mixta Metalmecánica">Cuadrilla Mixta Metalmecánica</option>
+        </select>
+        <button type="button" class="btn btn-add-opt" onclick="agregarOpcion('personalUtopia', 'Nombre del Nuevo Personal de Utopía:')">+ Agregar persona</button>
       </div>
 
       <!-- Inspector PDVSA -->
       <div class="form-group">
         <label for="inspectorPdvsa">Inspector PDVSA Presente:</label>
-        <input type="text" id="inspectorPdvsa" placeholder="Ej: Wilman / R. López" required>
+        <select id="inspectorPdvsa" required>
+          <option value="">-- Seleccionar Inspector --</option>
+          <option value="Wilman">Wilman</option>
+          <option value="R. López">R. López</option>
+          <option value="J. Verástegui">J. Verástegui</option>
+          <option value="Henry Leal">Henry Leal</option>
+          <option value="Kariel">Kariel</option>
+        </select>
+        <button type="button" class="btn btn-add-opt" onclick="agregarOpcion('inspectorPdvsa', 'Nombre del Nuevo Inspector PDVSA:')">+ Agregar inspector</button>
       </div>
 
-      <!-- Equipos / Herramientas -->
+      <!-- Equipos / Herramientas (Selección Múltiple) -->
       <div class="form-group">
-        <label for="equipos">Equipos / Herramientas Utilizadas:</label>
-        <input type="text" id="equipos" placeholder="Ej: Pickman, Montacargas, Camión Vacuum, Torquímetro">
+        <label>Equipos / Herramientas Utilizados:</label>
+        <div class="checkbox-group" id="equiposGroup">
+          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Pickman"> Pickman</label>
+          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Montacargas 5-8T"> Montacargas 5-8T</label>
+          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Camión Vacuum 15m3"> Camión Vacuum 15m³</label>
+          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Hidrojet 5000 PSI"> Hidrojet 5000 PSI</label>
+          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Camión 350"> Camión 350</label>
+          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Grúa Telescópica 60T"> Grúa Telescópica 60T</label>
+          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Torquímetro"> Torquímetro</label>
+          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Bruñidora"> Bruñidora</label>
+          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Torre de Luz"> Torre de Luz</label>
+        </div>
+        <button type="button" class="btn btn-add-opt" onclick="agregarEquipoCheckbox()">+ Agregar otro equipo</button>
       </div>
 
       <!-- Permisología SIHO -->
@@ -152,33 +186,70 @@
         </div>
       </div>
 
-      <!-- Observaciones / Desviaciones -->
+      <!-- Actualizaciones / Observaciones -->
       <div class="form-group">
-        <label for="observaciones">Observaciones / Desviaciones: <span class="badge-optional">(Opcional)</span></label>
-        <textarea id="observaciones" rows="2" placeholder="Fugas, demoras, observaciones QAQC..."></textarea>
+        <label for="observaciones">Actualizaciones / Observaciones: <span class="badge-optional">(Opcional)</span></label>
+        <textarea id="observaciones" rows="2" placeholder="Fugas, demoras por clima/permisos, notas de avance o QAQC..."></textarea>
       </div>
 
-      <!-- Código de Partida Opcional -->
+      <!-- Código y Título de Partida Concatenados -->
       <div class="form-group">
-        <label for="partidaOpcional">Código de Partida: <span class="badge-optional">(Opcional - Llenado por QA/QC)</span></label>
+        <label for="partidaOpcional">Partida Contractual: <span class="badge-optional">(Opcional - Llenado por QA/QC)</span></label>
         <select id="partidaOpcional">
           <option value="">-- Dejar en blanco si no aplica --</option>
-          <option value="M-6.02">M-6.02 (Soldadura Tuberías A-36)</option>
-          <option value="M-8.2.01">M-8.2.01 (Mantenimiento Cilindros Hidráulicos)</option>
-          <option value="M-2.10">M-2.10 (Alquiler Grúa Telescópica)</option>
-          <option value="M-5.01">M-5.01 (Andamios Cup-Lock)</option>
-          <option value="G-1.02">G-1.02 (Facilidades Temporales)</option>
+          <option value="M-1.01 - MOVILIZACIÓN DE INSTALACIONES PROVISIONALES">M-1.01 - MOVILIZACIÓN DE INSTALACIONES PROVISIONALES</option>
+          <option value="M-1.02 - ALQUILER DE INSTALACIONES PROVISIONALES">M-1.02 - ALQUILER DE INSTALACIONES PROVISIONALES</option>
+          <option value="M-1.03 - DESMOVILIZACIÓN DE INSTALACIONES PROVISIONALES Y LIMPIEZA">M-1.03 - DESMOVILIZACIÓN DE INSTALACIONES PROVISIONALES Y LIMPIEZA</option>
+          <option value="M-2.01 - ALQUILER DE AMBULANCIA TIPO II">M-2.01 - ALQUILER DE AMBULANCIA TIPO II</option>
+          <option value="M-2.02 - ALQUILER DE LANCHA DE APOYO">M-2.02 - ALQUILER DE LANCHA DE APOYO</option>
+          <option value="M-2.03 - ALQUILER DE LANCHA TIPO PEÑERO">M-2.03 - ALQUILER DE LANCHA TIPO PEÑERO</option>
+          <option value="M-2.04 - ALQUILER DE TORRES DE LUZ PORTATIL">M-2.04 - ALQUILER DE TORRES DE LUZ PORTATIL</option>
+          <option value="M-2.05 - ALQUILER DE EMBARCACIÓN TIPO JACK-UP CON GRÚA DE 80 TON">M-2.05 - ALQUILER DE EMBARCACIÓN TIPO JACK-UP CON GRÚA DE 80 TON</option>
+          <option value="M-2.06 - ALQUILER DE EMBARCACION CON GRÚA DE 80 TON">M-2.06 - ALQUILER DE EMBARCACION CON GRÚA DE 80 TON</option>
+          <option value="M-2.07 - ALQUILER DE GRUA TELESCÓPICA DE 60 TON">M-2.07 - ALQUILER DE GRUA TELESCÓPICA DE 60 TON</option>
+          <option value="M-2.08 - ALQUILER DE MONTACARGA 5-8 TON CON OPERADOR">M-2.08 - ALQUILER DE MONTACARGA 5-8 TON CON OPERADOR</option>
+          <option value="M-2.09 - ALQUILER DE BRAZO ARTICULADO DE CAPACIDAD 7 TON CON PLATAFORMA">M-2.09 - ALQUILER DE BRAZO ARTICULADO DE CAPACIDAD 7 TON CON PLATAFORMA</option>
+          <option value="M-2.10 - ALQUILER DE CAMIÓN TIPO VACUUM CAPACIDAD 15 M3">M-2.10 - ALQUILER DE CAMIÓN TIPO VACUUM CAPACIDAD 15 M3</option>
+          <option value="M-2.11 - ALQUILER DE HIDROJET DE CAPACIDAD 5000 Lb A GASOIL">M-2.11 - ALQUILER DE HIDROJET DE CAPACIDAD 5000 Lb A GASOIL</option>
+          <option value="M-2.12 - GRUA PANELITA 10 TON">M-2.12 - GRUA PANELITA 10 TON</option>
+          <option value="M-2.13 - CAMION 350">M-2.13 - CAMION 350</option>
+          <option value="M-3.01 - SUMINISTRO DE CUADRILLA MIXTA PARA TRABAJOS (HH)">M-3.01 - SUMINISTRO DE CUADRILLA MIXTA PARA TRABAJOS (HH)</option>
+          <option value="M-4.01 - EVALUACIÓN Y DIAGNÓSTICO DE BRAZOS DE CARGA MARINO MARCA FMC">M-4.01 - EVALUACIÓN Y DIAGNÓSTICO DE BRAZOS DE CARGA MARINO MARCA FMC</option>
+          <option value="M-5.02 - ALQUILER DE ANDAMIOS TIPO CUP-LOCK">M-5.02 - ALQUILER DE ANDAMIOS TIPO CUP-LOCK</option>
+          <option value="M-5.03 - ARMADO DE ANDAMIOS TIPO CUPLOCK">M-5.03 - ARMADO DE ANDAMIOS TIPO CUPLOCK</option>
+          <option value="M-5.04 - DESARMADO DE ANDAMIOS TIPO CUPLOCK">M-5.04 - DESARMADO DE ANDAMIOS TIPO CUPLOCK</option>
+          <option value="M-6.01 - DESMONTAJE SIN RECUPERACIÓN DE PERFILES METÁLICOS Y TUBERÍAS">M-6.01 - DESMONTAJE SIN RECUPERACIÓN DE PERFILES METÁLICOS Y TUBERÍAS</option>
+          <option value="M-6.02 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 1/2''Ø HASTA 3''Ø">M-6.02 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 1/2''Ø HASTA 3''Ø</option>
+          <option value="M-6.03 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 4''Ø HASTA 6''Ø">M-6.03 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 4''Ø HASTA 6''Ø</option>
+          <option value="M-6.04 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 8''Ø HASTA 12''Ø">M-6.04 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 8''Ø HASTA 12''Ø</option>
+          <option value="M-6.05 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 14''Ø HASTA 20''Ø">M-6.05 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 14''Ø HASTA 20''Ø</option>
+          <option value="M-6.06 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 24''Ø HASTA 30''Ø">M-6.06 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 24''Ø HASTA 30''Ø</option>
+          <option value="M-7.01 - PREPARACIÓN DE SUPERFICIE MANUAL SSPC-SP-2/3">M-7.01 - PREPARACIÓN DE SUPERFICIE MANUAL SSPC-SP-2/3</option>
+          <option value="M-7.02 - APLICACIÓN DE LIMPIEZA UTILIZANDO EL SISTEMA SSPC-SP-5">M-7.02 - APLICACIÓN DE LIMPIEZA UTILIZANDO EL SISTEMA SSPC-SP-5</option>
+          <option value="M-8.2.01 - DESARME Y EVALUACIÓN INICIAL DEL CILINDRO HIDRÁULICO">M-8.2.01 - DESARME Y EVALUACIÓN INICIAL DEL CILINDRO HIDRÁULICO</option>
+          <option value="M-8.2.04 - RECTIFICADO DE EJES CON MEDIDA FINALES DE 65MM X 3630MM">M-8.2.04 - RECTIFICADO DE EJES CON MEDIDA FINALES DE 65MM X 3630MM</option>
+          <option value="M-8.2.05 - CROMADO FINAL DEL EJE EN QUÍMICO DE CROMO DURO">M-8.2.05 - CROMADO FINAL DEL EJE EN QUÍMICO DE CROMO DURO</option>
+          <option value="M-8.2.17 - ARMADO Y PRUEBA FINALES DEL CILINDRO HIDRÁULICO">M-8.2.17 - ARMADO Y PRUEBA FINALES DEL CILINDRO HIDRÁULICO</option>
+          <option value="M-8.2.19 - SUMINISTRO Y APLICACIÓN DE PINTURA SISTEMA O-203 AL CILINDRO">M-8.2.19 - SUMINISTRO Y APLICACIÓN DE PINTURA SISTEMA O-203 AL CILINDRO</option>
+          <option value="M-8.2.20 - MONTAJE Y DESMONTAJE DE CILINDROS DE BRAZOS DE CARGA">M-8.2.20 - MONTAJE Y DESMONTAJE DE CILINDROS DE BRAZOS DE CARGA</option>
+          <option value="M-9.2.01 - FABRICACIÓN Y REPARACIÓN COMPONENTES ESCALA TRIPODE">M-9.2.01 - FABRICACIÓN Y REPARACIÓN COMPONENTES ESCALA TRIPODE</option>
+          <option value="M-9.3.01 - FABRICACIÓN Y REPARACIÓN SOPORTE SISTEMA GANGWAY">M-9.3.01 - FABRICACIÓN Y REPARACIÓN SOPORTE SISTEMA GANGWAY</option>
+          <option value="M-10.01 - LIMPIEZA, RECOLECCIÓN Y BOTE DE DESECHOS EN ÁREA">M-10.01 - LIMPIEZA, RECOLECCIÓN Y BOTE DE DESECHOS EN ÁREA</option>
+          <option value="M-11.01 - APLICACIÓN SISTEMA DE PINTURA ESP-5, O-201 COLOR ALUMINIO">M-11.01 - APLICACIÓN SISTEMA DE PINTURA ESP-5, O-201 COLOR ALUMINIO</option>
+          <option value="M-11.02 - APLICACIÓN SISTEMA DE PINTURA ESP-3, O-203 COLOR ALUMINIO/GRIS">M-11.02 - APLICACIÓN SISTEMA DE PINTURA ESP-3, O-203 COLOR ALUMINIO/GRIS</option>
+          <option value="M-12.01 - ACOPLE O DESACOPLE DE BRIDAS ASME 1/2 HASTA 3'' 150 LBS">M-12.01 - ACOPLE O DESACOPLE DE BRIDAS ASME 1/2 HASTA 3'' 150 LBS</option>
+          <option value="M-13.01 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS">M-13.01 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS</option>
         </select>
       </div>
 
-      <!-- Carga de Fotos Múltiples -->
+      <!-- Carga de Fotos con Compresión Automática -->
       <div class="form-group">
-        <label>Fotos del Trabajo: <span class="badge-optional">(Captura o Galería)</span></label>
-        <input type="file" id="fotoInput" accept="image/*" multiple capture="environment" onchange="procesarFotos(event)">
+        <label>Fotos del Trabajo: <span class="badge-optional">(Cámara o Galería)</span></label>
+        <input type="file" id="fotoInput" accept="image/*" multiple onchange="procesarFotos(event)">
         <div class="photo-grid" id="photoGrid"></div>
       </div>
 
-      <!-- Botón de Envío / Guardado -->
+      <!-- Botón de Envío -->
       <button type="submit" class="btn btn-success" id="btnGuardar">💾 Guardar Asiento en Bitácora</button>
     </form>
   </div>
@@ -186,34 +257,75 @@
 
 <script>
   // ==========================================
-  // CONFIGURACIÓN: INSERTAR TU URL DE APPS SCRIPT AQUÍ
+  // CONFIGURACIÓN: PEGA TU URL DE APPS SCRIPT AQUÍ
   // ==========================================
-  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzBdQs-l1PGskPcToJaHGRls3SQbxwNJWxgcll6DcZdZBZqnPObvatjxpm-1_b4HhXMNQ/exec';
+  const APPS_SCRIPT_URL = 'AQUI_VA_TU_URL_DE_APPS_SCRIPT';
 
   let fotosBase64 = [];
 
-  // Inicializar al cargar pantalla
   document.addEventListener("DOMContentLoaded", () => {
     actualizarContadorPendientes();
   });
 
-  // Procesar fotos adjuntas y convertirlas a Base64
-  function procesarFotos(event) {
+  // Compresión automática de fotos vía HTML5 Canvas
+  function comprimirFoto(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const MAX_WIDTH = 1024;
+          const MAX_HEIGHT = 1024;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > MAX_WIDTH) {
+              height *= MAX_WIDTH / width;
+              width = MAX_WIDTH;
+            }
+          } else {
+            if (height > MAX_HEIGHT) {
+              width *= MAX_HEIGHT / height;
+              height = MAX_HEIGHT;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
+          resolve(dataUrl);
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function procesarFotos(event) {
     const files = event.target.files;
     if (!files || files.length === 0) return;
 
-    Array.from(files).forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
+    for (let file of Array.from(files)) {
+      try {
+        const base64Comprimido = await comprimirFoto(file);
         fotosBase64.push({
-          base64: e.target.result,
-          mimeType: file.type
+          base64: base64Comprimido,
+          mimeType: "image/jpeg"
         });
         renderFotos();
-      };
-      reader.readAsDataURL(file);
-    });
-    event.target.value = ""; // Reset file input
+      } catch (err) {
+        console.error("Error comprimiendo foto:", err);
+        mostrarAlerta("❌ No se pudo procesar una de las imágenes.", "danger");
+      }
+    }
+    event.target.value = "";
   }
 
   function renderFotos() {
@@ -235,7 +347,6 @@
     renderFotos();
   }
 
-  // Dinamismo: Agregar nueva opción a desplegables en campo
   function agregarOpcion(selectId, promptText) {
     const nuevoValor = prompt(promptText);
     if (nuevoValor && nuevoValor.trim() !== "") {
@@ -248,59 +359,75 @@
     }
   }
 
-  // Manejo de Formulario (Guardado Local u Online)
+  function agregarEquipoCheckbox() {
+    const nuevoEquipo = prompt("Nombre del Nuevo Equipo/Herramienta:");
+    if (nuevoEquipo && nuevoEquipo.trim() !== "") {
+      const group = document.getElementById("equiposGroup");
+      const label = document.createElement("label");
+      label.className = "checkbox-label";
+      label.innerHTML = `<input type="checkbox" name="equipoItem" value="${nuevoEquipo.trim()}" checked> ${nuevoEquipo.trim()}`;
+      group.appendChild(label);
+    }
+  }
+
   document.getElementById("bitacoraForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     
-    const now = new Date();
-    const timestampId = "AST-" + now.getFullYear() +
-      String(now.getMonth()+1).padStart(2,'0') +
-      String(now.getDate()).padStart(2,'0') + "-" +
-      String(now.getHours()).padStart(2,'0') +
-      String(now.getMinutes()).padStart(2,'0') +
-      String(now.getSeconds()).padStart(2,'0');
+    try {
+      const now = new Date();
+      const timestampId = "AST-" + now.getFullYear() +
+        String(now.getMonth()+1).padStart(2,'0') +
+        String(now.getDate()).padStart(2,'0') + "-" +
+        String(now.getHours()).padStart(2,'0') +
+        String(now.getMinutes()).padStart(2,'0') +
+        String(now.getSeconds()).padStart(2,'0');
 
-    const permisologia = [];
-    if (document.getElementById("permIsoPT").checked) permisologia.push("PT Firmado");
-    if (document.getElementById("permIsoART").checked) permisologia.push("ART Aprobado");
-    if (document.getElementById("permIsoCharla").checked) permisologia.push("Charla Realizada");
+      const permisologia = [];
+      if (document.getElementById("permIsoPT").checked) permisologia.push("PT Firmado");
+      if (document.getElementById("permIsoART").checked) permisologia.push("ART Aprobado");
+      if (document.getElementById("permIsoCharla").checked) permisologia.push("Charla Realizada");
 
-    const registro = {
-      ID_Asiento: timestampId,
-      Fecha_Hora: now.toLocaleString("es-VE"),
-      Ubicacion: document.getElementById("ubicacion").value,
-      ID_Caso: document.getElementById("idCaso").value,
-      Actividad_Descripcion: document.getElementById("actividad").value,
-      Estado_Caso: document.getElementById("estadoCaso").value,
-      Personal_Utopia: document.getElementById("personalUtopia").value,
-      Inspector_PDVSA: document.getElementById("inspectorPdvsa").value,
-      Equipos_Herramientas: document.getElementById("equipos").value,
-      Permisologia_SIHO: permisologia.join(" | "),
-      Observaciones_Desviaciones: document.getElementById("observaciones").value,
-      Partida_Opcional: document.getElementById("partidaOpcional").value,
-      fotos: fotosBase64
-    };
+      const equiposSeleccionados = [];
+      document.querySelectorAll('input[name="equipoItem"]:checked').forEach(cb => {
+        equiposSeleccionados.push(cb.value);
+      });
 
-    // Intentar envío directo o guardar en LocalStorage
-    let guardados = JSON.parse(localStorage.getItem("bitacora_offline") || "[]");
-    guardados.push(registro);
-    localStorage.setItem("bitacora_offline", JSON.stringify(guardados));
+      const registro = {
+        ID_Asiento: timestampId,
+        Fecha_Hora: now.toLocaleString("es-VE"),
+        Ubicacion: document.getElementById("ubicacion").value,
+        ID_Caso: document.getElementById("idCaso").value,
+        Actividad_Descripcion: document.getElementById("actividad").value,
+        Estado_Caso: document.getElementById("estadoCaso").value,
+        Personal_Utopia: document.getElementById("personalUtopia").value,
+        Inspector_PDVSA: document.getElementById("inspectorPdvsa").value,
+        Equipos_Herramientas: equiposSeleccionados.join(" | "),
+        Permisologia_SIHO: permisologia.join(" | "),
+        Observaciones_Desviaciones: document.getElementById("observaciones").value,
+        Partida_Opcional: document.getElementById("partidaOpcional").value,
+        fotos: fotosBase64
+      };
 
-    mostrarAlerta("¡Asiento guardado localmente (Offline)! Pendiente por sincronizar.", "info");
+      let guardados = JSON.parse(localStorage.getItem("bitacora_offline") || "[]");
+      guardados.push(registro);
+      localStorage.setItem("bitacora_offline", JSON.stringify(guardados));
 
-    // Limpiar Formulario
-    document.getElementById("bitacoraForm").reset();
-    fotosBase64 = [];
-    renderFotos();
-    actualizarContadorPendientes();
+      mostrarAlerta("✅ ¡Asiento guardado localmente (Offline)! Pendiente por sincronizar.", "success");
 
-    // Intentar sincronizar inmediatamente si hay conexión
-    if (navigator.onLine) {
-      sincronizarDatos();
+      document.getElementById("bitacoraForm").reset();
+      fotosBase64 = [];
+      renderFotos();
+      actualizarContadorPendientes();
+
+      if (navigator.onLine) {
+        sincronizarDatos();
+      }
+    } catch (err) {
+      console.error("Error guardando asiento:", err);
+      mostrarAlerta("❌ Error al guardar localmente: " + err.message, "danger");
     }
   });
 
-  // Función de Sincronización con Google Sheets
   async function sincronizarDatos() {
     let guardados = JSON.parse(localStorage.getItem("bitacora_offline") || "[]");
     if (guardados.length === 0) {
@@ -308,8 +435,8 @@
       return;
     }
 
-    if (APPS_SCRIPT_URL === 'https://script.google.com/macros/s/AKfycbzBdQs-l1PGskPcToJaHGRls3SQbxwNJWxgcll6DcZdZBZqnPObvatjxpm-1_b4HhXMNQ/exec') {
-      alert("⚠️ Atención: Debes colocar tu URL de Google Apps Script en el código del archivo index.html.");
+    if (APPS_SCRIPT_URL === 'AQUI_VA_TU_URL_DE_APPS_SCRIPT') {
+      alert("⚠️ Recuerda colocar tu URL real de Apps Script en la línea 23.");
       return;
     }
 
@@ -343,7 +470,7 @@
     actualizarContadorPendientes();
 
     if (pendientesRestantes.length === 0) {
-      mostrarAlerta("✅ ¡Todos los asientos y fotos se sincronizaron con Google Sheets con éxito!", "success");
+      mostrarAlerta("✅ ¡Todos los asientos y fotos se sincronizaron con Google Sheets!", "success");
     } else {
       mostrarAlerta(`⚠️ Se enviaron algunos datos, pero quedan ${pendientesRestantes.length} pendientes por falta de señal.`, "info");
     }
