@@ -412,12 +412,46 @@
   </div>
 </div>
 
+<!-- ========================================== -->
+<!-- REGISTRO DEL SERVICE WORKER (OFFLINE)      -->
+<!-- ========================================== -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then((reg) => console.log('✅ Service Worker registrado:', reg.scope))
+        .catch((err) => console.warn('⚠️ Service Worker no registrado:', err));
+    });
+  }
+</script>
+
 <script>
   // ==========================================
   // CONFIGURACIÓN
   // ==========================================
   const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyU3GuK4Bpv5Ax6XHrraDyuTMzdgbTc77mQhA9TnZUMWPl_qzc-lbiEsFZUcqwebzdF8w/exec';
   const API_KEY = 'utopia_palito_2026_segura';
+
+  // ==========================================
+  // FALLBACK: Si LocalForage no cargó (offline sin cache), usar localStorage
+  // ==========================================
+  if (typeof localforage === 'undefined') {
+    console.warn('⚠️ LocalForage no disponible. Usando localStorage como fallback.');
+    window.localforage = {
+      getItem: (key) => Promise.resolve(JSON.parse(localStorage.getItem(key))),
+      setItem: (key, value) => {
+        try {
+          return Promise.resolve(localStorage.setItem(key, JSON.stringify(value)));
+        } catch (e) {
+          if (e.name === 'QuotaExceededError' || e.code === 22) {
+            alert('⚠️ Almacenamiento local lleno. Sincroniza para liberar espacio.');
+          }
+          return Promise.reject(e);
+        }
+      },
+      removeItem: (key) => Promise.resolve(localStorage.removeItem(key))
+    };
+  }
 
   // Estado de la aplicación
   let fotosBase64 = [];
@@ -854,6 +888,10 @@
         }
       } catch (err) {
         console.error("Error al sincronizar asiento:", err);
+        // Si es error de cuota (localStorage lleno), alertar al usuario
+        if (err.name === 'QuotaExceededError' || err.code === 22) {
+          mostrarAlerta("⚠️ Almacenamiento local lleno. Sincroniza para liberar espacio.", "danger");
+        }
         pendientesRestantes.push(guardados[i]);
       }
     }
