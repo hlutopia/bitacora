@@ -2,8 +2,10 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Bitácora El Palito - Utopía</title>
+  <!-- LocalForage para almacenamiento robusto (reemplaza a localStorage) -->
+  <script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
   <style>
     :root {
       --primary: #0056b3;
@@ -32,27 +34,54 @@
     .btn:active { opacity: 0.9; }
     .btn-sync { background: var(--warning); color: #212529; width: auto; padding: 8px 14px; font-size: 0.85rem; }
     .btn-success { background: var(--success); }
-    .btn-add-opt { background: #6c757d; font-size: 0.8rem; padding: 4px 8px; margin-top: 4px; width: auto; color: white; border-radius: 4px; border: none; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); margin-top: 6px; }
+    .btn-outline:active { background: #e9ecef; }
 
-    .form-group { margin-bottom: 14px; }
+    .form-group { margin-bottom: 16px; }
     label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; }
     input[type="text"], input[type="datetime-local"], select, textarea { width: 100%; padding: 12px; border: 1.5px solid #ced4da; border-radius: 8px; font-size: 0.95rem; background: #fff; }
     input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: none; }
     
-    .checkbox-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; background: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #e9ecef; }
-    .checkbox-label { font-weight: normal; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; cursor: pointer; background: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dee2e6; }
-    .checkbox-label input { width: 16px; height: 16px; }
+    /* Estilos para Etiquetas (Tags) */
+    .tag-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; min-height: 36px; }
+    .tag { background: var(--primary); color: white; padding: 6px 10px; border-radius: 16px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; }
+    .tag-remove { cursor: pointer; font-weight: bold; font-size: 1rem; line-height: 1; padding: 0 2px; }
+    .tag-remove:hover { color: #ffcccc; }
 
     .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-    .photo-thumb { position: relative; aspect-ratio: 1; border-radius: 6px; overflow: hidden; border: 1px solid #ddd; }
+    .photo-thumb { position: relative; aspect-ratio: 1; border-radius: 6px; overflow: hidden; border: 1px solid #ddd; background: #f8f9fa; }
     .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .photo-thumb .remove-btn { position: absolute; top: 2px; right: 2px; background: rgba(220,53,69,0.85); color: white; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; cursor: pointer; }
+    .photo-thumb .remove-btn { position: absolute; top: 2px; right: 2px; background: rgba(220,53,69,0.9); color: white; border: none; border-radius: 50%; width: 24px; height: 24px; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
     .badge-optional { font-size: 0.75rem; color: #6c757d; font-weight: normal; margin-left: 4px; }
     .status-msg { padding: 12px; border-radius: 8px; margin-bottom: 16px; text-align: center; font-weight: 600; display: none; }
     .status-msg.success { background: #d4edda; color: #155724; display: block; }
     .status-msg.info { background: #d1ecf1; color: #0c5460; display: block; }
     .status-msg.danger { background: #f8d7da; color: #721c24; display: block; }
+
+    /* Estilos para Modales Elegantes */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.6); z-index: 1000;
+      display: none; align-items: center; justify-content: center;
+      backdrop-filter: blur(2px);
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-content {
+      background: white; padding: 24px; border-radius: 12px;
+      width: 90%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .modal-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 16px; color: var(--primary); }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .modal-actions .btn { flex: 1; }
+    .btn-cancel { background: #6c757d; }
+    
+    /* Lista de selección en modal */
+    .select-list { max-height: 250px; overflow-y: auto; border: 1px solid #e9ecef; border-radius: 8px; margin-bottom: 12px; }
+    .select-item { padding: 12px; border-bottom: 1px solid #f1f3f5; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+    .select-item:last-child { border-bottom: none; }
+    .select-item:hover { background: #f8f9fa; }
+    .select-item input { width: 18px; height: 18px; accent-color: var(--primary); }
   </style>
 </head>
 <body>
@@ -62,7 +91,6 @@
     <h1>⚓ Bitácora de Campo - El Palito</h1>
     <p class="subtitle">Utopía / LA ALIADA — Terminal Marino</p>
     
-    <!-- Barra de Estado e Intentos de Sincronización -->
     <div class="sync-bar" id="syncBar">
       <span class="sync-count" id="syncStatus">Pendientes: 0 registros</span>
       <button type="button" class="btn btn-sync" id="btnSync" onclick="sincronizarDatos()">⚡ Sincronizar</button>
@@ -90,7 +118,7 @@
           <option value="Tráiler / Depósito">Tráiler / Depósito</option>
           <option value="Taller Externo">Taller Externo</option>
         </select>
-        <button type="button" class="btn btn-add-opt" onclick="agregarOpcion('ubicacion', 'Nombre de la Nueva Ubicación:')">+ Otra ubicación</button>
+        <button type="button" class="btn btn-outline" onclick="abrirModal('ubicacion')">+ Otra ubicación</button>
       </div>
 
       <!-- Caso / Expediente -->
@@ -104,7 +132,7 @@
           <option value="CASO-OBRA-CAL01">CASO-OBRA-CAL01 (Calicatas Punta Chávez)</option>
           <option value="CASO-GANG-01">CASO-GANG-01 (Escala Gangway)</option>
         </select>
-        <button type="button" class="btn btn-add-opt" onclick="agregarOpcion('idCaso', 'Identificador del Nuevo Caso/Equipo:')">+ Crear nuevo Caso</button>
+        <button type="button" class="btn btn-outline" onclick="abrirModal('caso')">+ Crear nuevo Caso</button>
       </div>
 
       <!-- Descripción de Actividades -->
@@ -125,64 +153,43 @@
         </select>
       </div>
 
-      <!-- Personal Utopía / LA ALIADA -->
+      <!-- Personal Utopía / LA ALIADA (Selección Múltiple con Tags) -->
       <div class="form-group">
-        <label for="personalUtopia">Personal Utopía / LA ALIADA:</label>
-        <select id="personalUtopia" required>
-          <option value="">-- Seleccionar Personal --</option>
-          <option value="Cristian Gutiérrez">Cristian Gutiérrez</option>
-          <option value="Josué Lacava">Josué Lacava</option>
-          <option value="Jorge Lacava">Jorge Lacava</option>
-          <option value="Richard Morello">Richard Morello</option>
-          <option value="Cidick">Cidick</option>
-          <option value="Nevis">Nevis</option>
-          <option value="Yare">Yare</option>
-          <option value="Maikol">Maikol</option>
-          <option value="Gabriel">Gabriel</option>
-          <option value="Wilfredo Arteaga">Wilfredo Arteaga</option>
-          <option value="Cuadrilla Mixta Metalmecánica">Cuadrilla Mixta Metalmecánica</option>
-        </select>
-        <button type="button" class="btn btn-add-opt" onclick="agregarOpcion('personalUtopia', 'Nombre del Nuevo Personal de Utopía:')">+ Agregar persona</button>
+        <label>Personal Utopía / LA ALIADA:</label>
+        <button type="button" class="btn btn-outline" onclick="abrirModalSeleccion('personalUtopia')">👥 Seleccionar Personal</button>
+        <div class="tag-container" id="tags-personalUtopia"></div>
+        <button type="button" class="btn btn-outline" style="margin-top: 8px; font-size: 0.85rem; padding: 8px;" onclick="abrirModal('personalUtopia')">+ Agregar nueva persona a la lista</button>
       </div>
 
-      <!-- Inspector PDVSA -->
+      <!-- Inspector PDVSA (Selección Múltiple con Tags) -->
       <div class="form-group">
-        <label for="inspectorPdvsa">Inspector PDVSA Presente:</label>
-        <select id="inspectorPdvsa" required>
-          <option value="">-- Seleccionar Inspector --</option>
-          <option value="Wilman">Wilman</option>
-          <option value="R. López">R. López</option>
-          <option value="J. Verástegui">J. Verástegui</option>
-          <option value="Henry Leal">Henry Leal</option>
-          <option value="Kariel">Kariel</option>
-        </select>
-        <button type="button" class="btn btn-add-opt" onclick="agregarOpcion('inspectorPdvsa', 'Nombre del Nuevo Inspector PDVSA:')">+ Agregar inspector</button>
+        <label>Inspector PDVSA Presente:</label>
+        <button type="button" class="btn btn-outline" onclick="abrirModalSeleccion('inspectorPdvsa')">👥 Seleccionar Inspector</button>
+        <div class="tag-container" id="tags-inspectorPdvsa"></div>
+        <button type="button" class="btn btn-outline" style="margin-top: 8px; font-size: 0.85rem; padding: 8px;" onclick="abrirModal('inspectorPdvsa')">+ Agregar nuevo inspector a la lista</button>
       </div>
 
-      <!-- Equipos / Herramientas (Selección Múltiple) -->
+      <!-- Equipos / Herramientas (Selección Múltiple con Tags) -->
       <div class="form-group">
         <label>Equipos / Herramientas Utilizados:</label>
-        <div class="checkbox-group" id="equiposGroup">
-          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Pickman"> Pickman</label>
-          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Montacargas 5-8T"> Montacargas 5-8T</label>
-          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Camión Vacuum 15m3"> Camión Vacuum 15m³</label>
-          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Hidrojet 5000 PSI"> Hidrojet 5000 PSI</label>
-          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Camión 350"> Camión 350</label>
-          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Grúa Telescópica 60T"> Grúa Telescópica 60T</label>
-          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Torquímetro"> Torquímetro</label>
-          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Bruñidora"> Bruñidora</label>
-          <label class="checkbox-label"><input type="checkbox" name="equipoItem" value="Torre de Luz"> Torre de Luz</label>
-        </div>
-        <button type="button" class="btn btn-add-opt" onclick="agregarEquipoCheckbox()">+ Agregar otro equipo</button>
+        <button type="button" class="btn btn-outline" onclick="abrirModalSeleccion('equipos')">🛠️ Seleccionar Equipos</button>
+        <div class="tag-container" id="tags-equipos"></div>
+        <button type="button" class="btn btn-outline" style="margin-top: 8px; font-size: 0.85rem; padding: 8px;" onclick="abrirModal('equipos')">+ Agregar otro equipo a la lista</button>
       </div>
 
       <!-- Permisología SIHO -->
       <div class="form-group">
         <label>Permisología / SIHO:</label>
-        <div class="checkbox-group">
-          <label class="checkbox-label"><input type="checkbox" id="permIsoPT" checked> PT Firmado</label>
-          <label class="checkbox-label"><input type="checkbox" id="permIsoART" checked> ART Aprobado</label>
-          <label class="checkbox-label"><input type="checkbox" id="permIsoCharla" checked> Charla Realizada</label>
+        <div style="display: flex; flex-direction: column; gap: 8px; background: #f8f9fa; padding: 12px; border-radius: 8px; border: 1px solid #e9ecef;">
+          <label style="font-weight: normal; display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer;">
+            <input type="checkbox" id="permIsoPT" checked style="width: 18px; height: 18px;"> PT Firmado
+          </label>
+          <label style="font-weight: normal; display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer;">
+            <input type="checkbox" id="permIsoART" checked style="width: 18px; height: 18px;"> ART Aprobado
+          </label>
+          <label style="font-weight: normal; display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer;">
+            <input type="checkbox" id="permIsoCharla" checked style="width: 18px; height: 18px;"> Charla Realizada
+          </label>
         </div>
       </div>
 
@@ -192,60 +199,186 @@
         <textarea id="observaciones" rows="2" placeholder="Fugas, demoras por clima/permisos, notas de avance o QAQC..."></textarea>
       </div>
 
-      <!-- Código y Título de Partida Concatenados -->
+      <!-- Partida Contractual -->
       <div class="form-group">
         <label for="partidaOpcional">Partida Contractual: <span class="badge-optional">(Opcional - Llenado por QA/QC)</span></label>
-        <select id="partidaOpcional">
+                <select id="partidaOpcional">
           <option value="">-- Dejar en blanco si no aplica --</option>
-          <option value="M-1.01 - MOVILIZACIÓN DE INSTALACIONES PROVISIONALES">M-1.01 - MOVILIZACIÓN DE INSTALACIONES PROVISIONALES</option>
-          <option value="M-1.02 - ALQUILER DE INSTALACIONES PROVISIONALES">M-1.02 - ALQUILER DE INSTALACIONES PROVISIONALES</option>
-          <option value="M-1.03 - DESMOVILIZACIÓN DE INSTALACIONES PROVISIONALES Y LIMPIEZA">M-1.03 - DESMOVILIZACIÓN DE INSTALACIONES PROVISIONALES Y LIMPIEZA</option>
-          <option value="M-2.01 - ALQUILER DE AMBULANCIA TIPO II">M-2.01 - ALQUILER DE AMBULANCIA TIPO II</option>
-          <option value="M-2.02 - ALQUILER DE LANCHA DE APOYO">M-2.02 - ALQUILER DE LANCHA DE APOYO</option>
-          <option value="M-2.03 - ALQUILER DE LANCHA TIPO PEÑERO">M-2.03 - ALQUILER DE LANCHA TIPO PEÑERO</option>
-          <option value="M-2.04 - ALQUILER DE TORRES DE LUZ PORTATIL">M-2.04 - ALQUILER DE TORRES DE LUZ PORTATIL</option>
-          <option value="M-2.05 - ALQUILER DE EMBARCACIÓN TIPO JACK-UP CON GRÚA DE 80 TON">M-2.05 - ALQUILER DE EMBARCACIÓN TIPO JACK-UP CON GRÚA DE 80 TON</option>
-          <option value="M-2.06 - ALQUILER DE EMBARCACION CON GRÚA DE 80 TON">M-2.06 - ALQUILER DE EMBARCACION CON GRÚA DE 80 TON</option>
-          <option value="M-2.07 - ALQUILER DE GRUA TELESCÓPICA DE 60 TON">M-2.07 - ALQUILER DE GRUA TELESCÓPICA DE 60 TON</option>
-          <option value="M-2.08 - ALQUILER DE MONTACARGA 5-8 TON CON OPERADOR">M-2.08 - ALQUILER DE MONTACARGA 5-8 TON CON OPERADOR</option>
-          <option value="M-2.09 - ALQUILER DE BRAZO ARTICULADO DE CAPACIDAD 7 TON CON PLATAFORMA">M-2.09 - ALQUILER DE BRAZO ARTICULADO DE CAPACIDAD 7 TON CON PLATAFORMA</option>
-          <option value="M-2.10 - ALQUILER DE CAMIÓN TIPO VACUUM CAPACIDAD 15 M3">M-2.10 - ALQUILER DE CAMIÓN TIPO VACUUM CAPACIDAD 15 M3</option>
-          <option value="M-2.11 - ALQUILER DE HIDROJET DE CAPACIDAD 5000 Lb A GASOIL">M-2.11 - ALQUILER DE HIDROJET DE CAPACIDAD 5000 Lb A GASOIL</option>
-          <option value="M-2.12 - GRUA PANELITA 10 TON">M-2.12 - GRUA PANELITA 10 TON</option>
-          <option value="M-2.13 - CAMION 350">M-2.13 - CAMION 350</option>
-          <option value="M-3.01 - SUMINISTRO DE CUADRILLA MIXTA PARA TRABAJOS (HH)">M-3.01 - SUMINISTRO DE CUADRILLA MIXTA PARA TRABAJOS (HH)</option>
-          <option value="M-4.01 - EVALUACIÓN Y DIAGNÓSTICO DE BRAZOS DE CARGA MARINO MARCA FMC">M-4.01 - EVALUACIÓN Y DIAGNÓSTICO DE BRAZOS DE CARGA MARINO MARCA FMC</option>
-          <option value="M-5.02 - ALQUILER DE ANDAMIOS TIPO CUP-LOCK">M-5.02 - ALQUILER DE ANDAMIOS TIPO CUP-LOCK</option>
-          <option value="M-5.03 - ARMADO DE ANDAMIOS TIPO CUPLOCK">M-5.03 - ARMADO DE ANDAMIOS TIPO CUPLOCK</option>
-          <option value="M-5.04 - DESARMADO DE ANDAMIOS TIPO CUPLOCK">M-5.04 - DESARMADO DE ANDAMIOS TIPO CUPLOCK</option>
-          <option value="M-6.01 - DESMONTAJE SIN RECUPERACIÓN DE PERFILES METÁLICOS Y TUBERÍAS">M-6.01 - DESMONTAJE SIN RECUPERACIÓN DE PERFILES METÁLICOS Y TUBERÍAS</option>
-          <option value="M-6.02 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 1/2''Ø HASTA 3''Ø">M-6.02 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 1/2''Ø HASTA 3''Ø</option>
-          <option value="M-6.03 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 4''Ø HASTA 6''Ø">M-6.03 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 4''Ø HASTA 6''Ø</option>
-          <option value="M-6.04 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 8''Ø HASTA 12''Ø">M-6.04 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 8''Ø HASTA 12''Ø</option>
-          <option value="M-6.05 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 14''Ø HASTA 20''Ø">M-6.05 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 14''Ø HASTA 20''Ø</option>
-          <option value="M-6.06 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 24''Ø HASTA 30''Ø">M-6.06 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 24''Ø HASTA 30''Ø</option>
-          <option value="M-7.01 - PREPARACIÓN DE SUPERFICIE MANUAL SSPC-SP-2/3">M-7.01 - PREPARACIÓN DE SUPERFICIE MANUAL SSPC-SP-2/3</option>
-          <option value="M-7.02 - APLICACIÓN DE LIMPIEZA UTILIZANDO EL SISTEMA SSPC-SP-5">M-7.02 - APLICACIÓN DE LIMPIEZA UTILIZANDO EL SISTEMA SSPC-SP-5</option>
-          <option value="M-8.2.01 - DESARME Y EVALUACIÓN INICIAL DEL CILINDRO HIDRÁULICO">M-8.2.01 - DESARME Y EVALUACIÓN INICIAL DEL CILINDRO HIDRÁULICO</option>
-          <option value="M-8.2.04 - RECTIFICADO DE EJES CON MEDIDA FINALES DE 65MM X 3630MM">M-8.2.04 - RECTIFICADO DE EJES CON MEDIDA FINALES DE 65MM X 3630MM</option>
-          <option value="M-8.2.05 - CROMADO FINAL DEL EJE EN QUÍMICO DE CROMO DURO">M-8.2.05 - CROMADO FINAL DEL EJE EN QUÍMICO DE CROMO DURO</option>
-          <option value="M-8.2.17 - ARMADO Y PRUEBA FINALES DEL CILINDRO HIDRÁULICO">M-8.2.17 - ARMADO Y PRUEBA FINALES DEL CILINDRO HIDRÁULICO</option>
-          <option value="M-8.2.19 - SUMINISTRO Y APLICACIÓN DE PINTURA SISTEMA O-203 AL CILINDRO">M-8.2.19 - SUMINISTRO Y APLICACIÓN DE PINTURA SISTEMA O-203 AL CILINDRO</option>
-          <option value="M-8.2.20 - MONTAJE Y DESMONTAJE DE CILINDROS DE BRAZOS DE CARGA">M-8.2.20 - MONTAJE Y DESMONTAJE DE CILINDROS DE BRAZOS DE CARGA</option>
-          <option value="M-9.2.01 - FABRICACIÓN Y REPARACIÓN COMPONENTES ESCALA TRIPODE">M-9.2.01 - FABRICACIÓN Y REPARACIÓN COMPONENTES ESCALA TRIPODE</option>
-          <option value="M-9.3.01 - FABRICACIÓN Y REPARACIÓN SOPORTE SISTEMA GANGWAY">M-9.3.01 - FABRICACIÓN Y REPARACIÓN SOPORTE SISTEMA GANGWAY</option>
-          <option value="M-10.01 - LIMPIEZA, RECOLECCIÓN Y BOTE DE DESECHOS EN ÁREA">M-10.01 - LIMPIEZA, RECOLECCIÓN Y BOTE DE DESECHOS EN ÁREA</option>
-          <option value="M-11.01 - APLICACIÓN SISTEMA DE PINTURA ESP-5, O-201 COLOR ALUMINIO">M-11.01 - APLICACIÓN SISTEMA DE PINTURA ESP-5, O-201 COLOR ALUMINIO</option>
-          <option value="M-11.02 - APLICACIÓN SISTEMA DE PINTURA ESP-3, O-203 COLOR ALUMINIO/GRIS">M-11.02 - APLICACIÓN SISTEMA DE PINTURA ESP-3, O-203 COLOR ALUMINIO/GRIS</option>
-          <option value="M-12.01 - ACOPLE O DESACOPLE DE BRIDAS ASME 1/2 HASTA 3'' 150 LBS">M-12.01 - ACOPLE O DESACOPLE DE BRIDAS ASME 1/2 HASTA 3'' 150 LBS</option>
-          <option value="M-13.01 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS">M-13.01 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS</option>
+          <optgroup label="M-1 · INSTALACIONES PROVISIONALES">
+            <option value="M-1.01 - MOVILIZACIÓN DE INSTALACIONES PROVISIONALES">M-1.01 - MOVILIZACIÓN DE INSTALACIONES PROVISIONALES</option>
+            <option value="M-1.02 - ALQUILER DE INSTALACIONES PROVISIONALES">M-1.02 - ALQUILER DE INSTALACIONES PROVISIONALES</option>
+            <option value="M-1.03 - DESMOVILIZACIÓN DE INSTALACIONES PROVISIONALES Y LIMPIEZA">M-1.03 - DESMOVILIZACIÓN DE INSTALACIONES PROVISIONALES Y LIMPIEZA</option>
+          </optgroup>
+          <optgroup label="M-2 · EQUIPOS DE APOYO">
+            <option value="M-2.01 - ALQUILER DE AMBULANCIA TIPO II">M-2.01 - ALQUILER DE AMBULANCIA TIPO II</option>
+            <option value="M-2.02 - ALQUILER DE LANCHA DE APOYO">M-2.02 - ALQUILER DE LANCHA DE APOYO</option>
+            <option value="M-2.03 - ALQUILER DE LANCHA TIPO PEÑERO">M-2.03 - ALQUILER DE LANCHA TIPO PEÑERO</option>
+            <option value="M-2.04 - ALQUILER DE TORRES DE LUZ PORTATIL">M-2.04 - ALQUILER DE TORRES DE LUZ PORTATIL</option>
+            <option value="M-2.05 - ALQUILER DE EMBARCACIÓN TIPO JACK-UP CON GRÚA DE 80 TON, OPERADOR Y RIGGER">M-2.05 - ALQUILER DE EMBARCACIÓN TIPO JACK-UP CON GRÚA DE 80 TON, OPERADOR Y RIGGER</option>
+            <option value="M-2.06 - ALQUILER DE EMBARCACIÓN CON GRÚA DE 80 TON, CON OPERADOR Y RIGGER">M-2.06 - ALQUILER DE EMBARCACIÓN CON GRÚA DE 80 TON, CON OPERADOR Y RIGGER</option>
+            <option value="M-2.07 - ALQUILER DE GRÚA TELESCÓPICA DE 60 TON, CON OPERADOR Y RIGGER">M-2.07 - ALQUILER DE GRÚA TELESCÓPICA DE 60 TON, CON OPERADOR Y RIGGER</option>
+            <option value="M-2.08 - ALQUILER DE MONTACARGA 5-8 TON CON OPERADOR">M-2.08 - ALQUILER DE MONTACARGA 5-8 TON CON OPERADOR</option>
+            <option value="M-2.09 - ALQUILER DE BRAZO ARTICULADO DE CAPACIDAD 10 TON CON PLATAFORMA, CON OPERADOR">M-2.09 - ALQUILER DE BRAZO ARTICULADO DE CAPACIDAD 10 TON CON PLATAFORMA, CON OPERADOR</option>
+            <option value="M-2.10 - ALQUILER DE CAMIÓN TIPO VACUUM, CAPACIDAD DE 15 M3">M-2.10 - ALQUILER DE CAMIÓN TIPO VACUUM, CAPACIDAD DE 15 M3</option>
+            <option value="M-2.11 - ALQUILER DE HIDROJET DE CAPACIDAD 5000 Lb, A GASOIL">M-2.11 - ALQUILER DE HIDROJET DE CAPACIDAD 5000 Lb, A GASOIL</option>
+            <option value="M-2.12 - GRÚA PANELITA 10 TON">M-2.12 - GRÚA PANELITA 10 TON</option>
+            <option value="M-2.13 - CAMIÓN 350">M-2.13 - CAMIÓN 350</option>
+            <option value="M-2.13b - MOVILIZACIÓN Y DESMOVILIZACIÓN DE LANCHA DE APOYO">M-2.13b - MOVILIZACIÓN Y DESMOVILIZACIÓN DE LANCHA DE APOYO</option>
+            <option value="M-2.14 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE LANCHA TIPO PEÑERO">M-2.14 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE LANCHA TIPO PEÑERO</option>
+            <option value="M-2.15 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE TORRES DE LUZ PORTATIL">M-2.15 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE TORRES DE LUZ PORTATIL</option>
+            <option value="M-2.16 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE EMBARCACIÓN TIPO JACK-UP CON GRÚA DE 80 TON">M-2.16 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE EMBARCACIÓN TIPO JACK-UP CON GRÚA DE 80 TON</option>
+            <option value="M-2.17 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE EMBARCACIÓN CON GRÚA DE 80 TON">M-2.17 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE EMBARCACIÓN CON GRÚA DE 80 TON</option>
+            <option value="M-2.18 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE GRÚA TELESCÓPICA DE 60 TON">M-2.18 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE GRÚA TELESCÓPICA DE 60 TON</option>
+            <option value="M-2.19 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE MONTACARGA 5-8 TON">M-2.19 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE MONTACARGA 5-8 TON</option>
+            <option value="M-2.20 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE HIDROJET DE CAPACIDAD 5000 Lb, A GASOIL">M-2.20 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE HIDROJET DE CAPACIDAD 5000 Lb, A GASOIL</option>
+            <option value="M-2.21 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE GRÚA PANELITA 10 TON">M-2.21 - MOVILIZACIÓN Y DESMOVILIZACIÓN DE GRÚA PANELITA 10 TON</option>
+          </optgroup>
+          <optgroup label="M-3 · CUADRILLA MIXTA DIURNA">
+            <option value="M-3.01 - CUADRILLA DE PERSONAL TÉCNICO PARA TRABAJOS DE LUNES A DOMINGOS INCLUYENDO FERIADOS (HH)">M-3.01 - CUADRILLA DE PERSONAL TÉCNICO PARA TRABAJOS DE LUNES A DOMINGOS INCLUYENDO FERIADOS (HH)</option>
+          </optgroup>
+          <optgroup label="M-4 · EVALUACIÓN DE BRAZOS DE CARGA">
+            <option value="M-4.01 - EVALUACIÓN Y DIAGNÓSTICO DE BRAZOS DE CARGA MARINO, MARCA FMC, DE LOS MUELLES DEL TERMINAL MARINO DE REP">M-4.01 - EVALUACIÓN Y DIAGNÓSTICO DE BRAZOS DE CARGA MARINO, MARCA FMC, DE LOS MUELLES DEL TERMINAL MARINO DE REP</option>
+          </optgroup>
+          <optgroup label="M-5 · ANDAMIOS TIPO CUP-LOCK">
+            <option value="M-5.01 - DESMOVILIZACIÓN DE ANDAMIOS TIPO CUP-LOCK">M-5.01 - DESMOVILIZACIÓN DE ANDAMIOS TIPO CUP-LOCK</option>
+            <option value="M-5.02 - ALQUILER DE ANDAMIOS TIPO CUP-LOCK">M-5.02 - ALQUILER DE ANDAMIOS TIPO CUP-LOCK</option>
+            <option value="M-5.03 - ARMADO DE ANDAMIOS TIPO CUPLOCK (INCLUYE MOVILIZACIÓN DEL MATERIAL)">M-5.03 - ARMADO DE ANDAMIOS TIPO CUPLOCK (INCLUYE MOVILIZACIÓN DEL MATERIAL)</option>
+            <option value="M-5.04 - DESARMADO DE ANDAMIOS TIPO CUPLOCK (INCLUYE MOVILIZACIÓN DEL MATERIAL)">M-5.04 - DESARMADO DE ANDAMIOS TIPO CUPLOCK (INCLUYE MOVILIZACIÓN DEL MATERIAL)</option>
+          </optgroup>
+          <optgroup label="M-6 · DESMONTAJE, FABRICACIÓN Y SOLDADURA DE TUBERÍAS">
+            <option value="M-6.01 - DESMONTAJE SIN RECUPERACIÓN DE PERFILES METÁLICOS, TUBERÍAS, REJILLA GRATING, PLANCHAS EN MAL ESTADO">M-6.01 - DESMONTAJE SIN RECUPERACIÓN DE PERFILES METÁLICOS, TUBERÍAS, REJILLA GRATING, PLANCHAS EN MAL ESTADO</option>
+            <option value="M-6.02 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 1/2''Ø HASTA 3''Ø (SMAW P1-P1-08)">M-6.02 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 1/2''Ø HASTA 3''Ø (SMAW P1-P1-08)</option>
+            <option value="M-6.03 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 4''Ø HASTA 6''Ø (SMAW P1-P1-08)">M-6.03 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 4''Ø HASTA 6''Ø (SMAW P1-P1-08)</option>
+            <option value="M-6.04 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 8''Ø HASTA 12''Ø (SMAW P1-P1-08)">M-6.04 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 8''Ø HASTA 12''Ø (SMAW P1-P1-08)</option>
+            <option value="M-6.05 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 14''Ø HASTA 20''Ø (SMAW P1-P1-08)">M-6.05 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 14''Ø HASTA 20''Ø (SMAW P1-P1-08)</option>
+            <option value="M-6.06 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 24''Ø HASTA 30''Ø (SMAW P1-P1-06-02)">M-6.06 - FABRICACIÓN MONTAJE Y SOLDADURA DE TUBERÍAS A-36 DE 24''Ø HASTA 30''Ø (SMAW P1-P1-06-02)</option>
+          </optgroup>
+          <optgroup label="M-7 · PREPARACIÓN DE SUPERFICIE Y PINTURAS">
+            <option value="M-7.01 - PREPARACIÓN DE SUPERFICIE CON HERRAMIENTA MANUAL SEGÚN SSPC-SP-2/3">M-7.01 - PREPARACIÓN DE SUPERFICIE CON HERRAMIENTA MANUAL SEGÚN SSPC-SP-2/3</option>
+            <option value="M-7.02 - APLICACIÓN DE LIMPIEZA UTILIZANDO EL SISTEMA SSPC-SP-5">M-7.02 - APLICACIÓN DE LIMPIEZA UTILIZANDO EL SISTEMA SSPC-SP-5</option>
+          </optgroup>
+          <optgroup label="M-8.1 · CILINDROS HIDRÁULICOS - MOVILIZACIÓN">
+            <option value="M-8.1.01 - TRASLADO DE CILINDROS HIDRÁULICOS DESDE TERMINAL MARINO HASTA TALLERES (CAMIÓN 350)">M-8.1.01 - TRASLADO DE CILINDROS HIDRÁULICOS DESDE TERMINAL MARINO HASTA TALLERES (CAMIÓN 350)</option>
+            <option value="M-8.1.02 - TRASLADO DE CILINDROS HIDRÁULICOS DESDE TALLERES HASTA TERMINAL MARINO (CAMIÓN 350)">M-8.1.02 - TRASLADO DE CILINDROS HIDRÁULICOS DESDE TALLERES HASTA TERMINAL MARINO (CAMIÓN 350)</option>
+          </optgroup>
+          <optgroup label="M-8.2 · CILINDRO HIDRÁULICO EXTERNO (65x180x3630MM)">
+            <option value="M-8.2.01 - DESARME Y EVALUACIÓN INICIAL DEL CILINDRO HIDRÁULICO PARA SU REPARACIÓN">M-8.2.01 - DESARME Y EVALUACIÓN INICIAL DEL CILINDRO HIDRÁULICO PARA SU REPARACIÓN</option>
+            <option value="M-8.2.02 - DESCROMADO DE EJES A MEDIDA EN COMPONENTES QUÍMICOS">M-8.2.02 - DESCROMADO DE EJES A MEDIDA EN COMPONENTES QUÍMICOS</option>
+            <option value="M-8.2.03 - APORTE DE MATERIAL MEDIANTE SOLDADURA OVERLAY CON ACERO AL CARBONO EN EL EJE">M-8.2.03 - APORTE DE MATERIAL MEDIANTE SOLDADURA OVERLAY CON ACERO AL CARBONO EN EL EJE</option>
+            <option value="M-8.2.04 - RECTIFICADO DE EJES CON MEDIDA FINAL DE 65MM X 3630MM (INCLUYE PULIDO)">M-8.2.04 - RECTIFICADO DE EJES CON MEDIDA FINAL DE 65MM X 3630MM (INCLUYE PULIDO)</option>
+            <option value="M-8.2.05 - CROMADO FINAL DEL EJE (65MM X 3630MM) EN QUÍMICO DE CROMO DURO">M-8.2.05 - CROMADO FINAL DEL EJE (65MM X 3630MM) EN QUÍMICO DE CROMO DURO</option>
+            <option value="M-8.2.06 - LIMPIEZA SSPC-SP 1/12 AL INTERIOR DE CAMISA (180MM X 1820MM)">M-8.2.06 - LIMPIEZA SSPC-SP 1/12 AL INTERIOR DE CAMISA (180MM X 1820MM)</option>
+            <option value="M-8.2.07 - RECTIFICADO DE PARTE INTERNA DE CAMISA (180MM X 1820MM, INCLUYE BRUÑIDO Y PULIDO)">M-8.2.07 - RECTIFICADO DE PARTE INTERNA DE CAMISA (180MM X 1820MM, INCLUYE BRUÑIDO Y PULIDO)</option>
+            <option value="M-8.2.08 - APORTE DE MATERIAL MEDIANTE SOLDADURA OVERLAY A LAS ROSCAS DEL EJE">M-8.2.08 - APORTE DE MATERIAL MEDIANTE SOLDADURA OVERLAY A LAS ROSCAS DEL EJE</option>
+            <option value="M-8.2.09 - RECTIFICAR ROSCAS DE LA BASE DE FIJACIÓN TIPO HEMBRA (65 MM)">M-8.2.09 - RECTIFICAR ROSCAS DE LA BASE DE FIJACIÓN TIPO HEMBRA (65 MM)</option>
+            <option value="M-8.2.10 - RECTIFICAR ROSCAS DE LA BASE DE FIJACIÓN TIPO MACHO (65 MM)">M-8.2.10 - RECTIFICAR ROSCAS DE LA BASE DE FIJACIÓN TIPO MACHO (65 MM)</option>
+            <option value="M-8.2.11 - SUMINISTRO DE SELLO QUECKO COD: MPSA-180C">M-8.2.11 - SUMINISTRO DE SELLO QUECKO COD: MPSA-180C</option>
+            <option value="M-8.2.12 - SUMINISTRO DE SELLO RASCADOR COD: MCWN-(65X75X7)MM">M-8.2.12 - SUMINISTRO DE SELLO RASCADOR COD: MCWN-(65X75X7)MM</option>
+            <option value="M-8.2.13 - SUMINISTRO DE SELLO TIPO U COD: MUUL-(65X75X12)MM">M-8.2.13 - SUMINISTRO DE SELLO TIPO U COD: MUUL-(65X75X12)MM</option>
+            <option value="M-8.2.14 - SUMINISTRO DE GUÍA COD: MGF-(15X2.5X9) DM">M-8.2.14 - SUMINISTRO DE GUÍA COD: MGF-(15X2.5X9) DM</option>
+            <option value="M-8.2.15 - SUMINISTRO DE SELLO O-RING COD: MOR-(169.3X5.7)MM">M-8.2.15 - SUMINISTRO DE SELLO O-RING COD: MOR-(169.3X5.7)MM</option>
+            <option value="M-8.2.16 - SUMINISTRO DE SELLO O-RING COD: MOR-(160.3X5.7)MM">M-8.2.16 - SUMINISTRO DE SELLO O-RING COD: MOR-(160.3X5.7)MM</option>
+            <option value="M-8.2.17 - ARMADO Y PRUEBA FINALES DEL CILINDRO HIDRÁULICO (65x180x3630MM)">M-8.2.17 - ARMADO Y PRUEBA FINALES DEL CILINDRO HIDRÁULICO (65x180x3630MM)</option>
+            <option value="M-8.2.18 - COLOCACIÓN DEL EJE A MEDIDA ORIGINAL 65MM X 180MM X 3630MM">M-8.2.18 - COLOCACIÓN DEL EJE A MEDIDA ORIGINAL 65MM X 180MM X 3630MM</option>
+            <option value="M-8.2.19 - SUMINISTRO Y APLICACIÓN DE PINTURA PDVSA O-203, SISTEMA M-9A AL CILINDRO">M-8.2.19 - SUMINISTRO Y APLICACIÓN DE PINTURA PDVSA O-203, SISTEMA M-9A AL CILINDRO</option>
+            <option value="M-8.2.20 - MONTAJE Y DESMONTAJE DE LOS CILINDROS DE LOS BRAZOS DE CARGA (65x180x3630MM)">M-8.2.20 - MONTAJE Y DESMONTAJE DE LOS CILINDROS DE LOS BRAZOS DE CARGA (65x180x3630MM)</option>
+          </optgroup>
+          <optgroup label="M-8.3 · CILINDRO HIDRÁULICO INTERNO (65x180x3325MM)">
+            <option value="M-8.3.01 - DESARME Y EVALUACIÓN INICIAL DEL CILINDRO HIDRÁULICO PARA SU REPARACIÓN">M-8.3.01 - DESARME Y EVALUACIÓN INICIAL DEL CILINDRO HIDRÁULICO PARA SU REPARACIÓN</option>
+            <option value="M-8.3.02 - DESCROMADO DE EJES A MEDIDA EN COMPONENTES QUÍMICOS">M-8.3.02 - DESCROMADO DE EJES A MEDIDA EN COMPONENTES QUÍMICOS</option>
+            <option value="M-8.3.03 - APORTE DE MATERIAL MEDIANTE SOLDADURA OVERLAY CON ACERO AL CARBONO EN EL EJE">M-8.3.03 - APORTE DE MATERIAL MEDIANTE SOLDADURA OVERLAY CON ACERO AL CARBONO EN EL EJE</option>
+            <option value="M-8.3.04 - RECTIFICADO DE EJES CON MEDIDA FINAL DE 65MM X 3325MM (INCLUYE PULIDO)">M-8.3.04 - RECTIFICADO DE EJES CON MEDIDA FINAL DE 65MM X 3325MM (INCLUYE PULIDO)</option>
+            <option value="M-8.3.05 - CROMADO FINAL DEL EJE (65MM X 3325MM) EN QUÍMICO DE CROMO DURO">M-8.3.05 - CROMADO FINAL DEL EJE (65MM X 3325MM) EN QUÍMICO DE CROMO DURO</option>
+            <option value="M-8.3.06 - LIMPIEZA SSPC-SP 1/12 AL INTERIOR DE CAMISA (180MM X 1620MM)">M-8.3.06 - LIMPIEZA SSPC-SP 1/12 AL INTERIOR DE CAMISA (180MM X 1620MM)</option>
+            <option value="M-8.3.07 - RECTIFICADO DE PARTE INTERNA DE CAMISA (180MM X 1620MM, INCLUYE BRUÑIDO Y PULIDO)">M-8.3.07 - RECTIFICADO DE PARTE INTERNA DE CAMISA (180MM X 1620MM, INCLUYE BRUÑIDO Y PULIDO)</option>
+            <option value="M-8.3.08 - APORTE DE MATERIAL MEDIANTE SOLDADURA OVERLAY A LAS ROSCAS DEL EJE">M-8.3.08 - APORTE DE MATERIAL MEDIANTE SOLDADURA OVERLAY A LAS ROSCAS DEL EJE</option>
+            <option value="M-8.3.09 - RECTIFICAR ROSCAS DE LA BASE DE FIJACIÓN TIPO HEMBRA (65 MM)">M-8.3.09 - RECTIFICAR ROSCAS DE LA BASE DE FIJACIÓN TIPO HEMBRA (65 MM)</option>
+            <option value="M-8.3.10 - RECTIFICAR ROSCAS DE LA BASE DE FIJACIÓN TIPO MACHO (65 MM)">M-8.3.10 - RECTIFICAR ROSCAS DE LA BASE DE FIJACIÓN TIPO MACHO (65 MM)</option>
+            <option value="M-8.3.11 - SUMINISTRO DE SELLO QUECKO COD: MPSA-180C">M-8.3.11 - SUMINISTRO DE SELLO QUECKO COD: MPSA-180C</option>
+            <option value="M-8.3.12 - SUMINISTRO DE SELLO RASCADOR COD: MCWN-(65X75X7)MM">M-8.3.12 - SUMINISTRO DE SELLO RASCADOR COD: MCWN-(65X75X7)MM</option>
+            <option value="M-8.3.13 - SUMINISTRO DE SELLO TIPO U COD: MUUL-(65X75X12)MM">M-8.3.13 - SUMINISTRO DE SELLO TIPO U COD: MUUL-(65X75X12)MM</option>
+            <option value="M-8.3.14 - SUMINISTRO DE GUÍA COD: MGF-(15X2.5X9) DM">M-8.3.14 - SUMINISTRO DE GUÍA COD: MGF-(15X2.5X9) DM</option>
+            <option value="M-8.3.15 - SUMINISTRO DE SELLO O-RING COD: MOR-(169.3X5.7)MM">M-8.3.15 - SUMINISTRO DE SELLO O-RING COD: MOR-(169.3X5.7)MM</option>
+            <option value="M-8.3.16 - SUMINISTRO DE SELLO O-RING COD: MOR-(160.3X5.7)MM">M-8.3.16 - SUMINISTRO DE SELLO O-RING COD: MOR-(160.3X5.7)MM</option>
+            <option value="M-8.3.17 - ARMADO Y PRUEBA FINALES DEL CILINDRO HIDRÁULICO">M-8.3.17 - ARMADO Y PRUEBA FINALES DEL CILINDRO HIDRÁULICO</option>
+            <option value="M-8.3.18 - COLOCACIÓN DEL EJE A MEDIDA ORIGINAL 65MM X 180MM X 3325MM">M-8.3.18 - COLOCACIÓN DEL EJE A MEDIDA ORIGINAL 65MM X 180MM X 3325MM</option>
+            <option value="M-8.3.19 - SUMINISTRO Y APLICACIÓN DE PINTURA PDVSA O-203, SISTEMA M-9A AL CILINDRO">M-8.3.19 - SUMINISTRO Y APLICACIÓN DE PINTURA PDVSA O-203, SISTEMA M-9A AL CILINDRO</option>
+            <option value="M-8.3.20 - MONTAJE Y DESMONTAJE DE LOS CILINDROS DE LOS BRAZOS DE CARGA (65x180x3325MM)">M-8.3.20 - MONTAJE Y DESMONTAJE DE LOS CILINDROS DE LOS BRAZOS DE CARGA (65x180x3325MM)</option>
+          </optgroup>
+          <optgroup label="M-8.4 · CILINDRO HIDRÁULICO (45x100x1670MM)">
+            <option value="M-8.4.01 - DESARME Y EVALUACIÓN INICIAL DEL CILINDRO HIDRÁULICO PARA SU REPARACIÓN">M-8.4.01 - DESARME Y EVALUACIÓN INICIAL DEL CILINDRO HIDRÁULICO PARA SU REPARACIÓN</option>
+            <option value="M-8.4.02 - DESCROMADO DE EJES A MEDIDA EN COMPONENTES QUÍMICOS">M-8.4.02 - DESCROMADO DE EJES A MEDIDA EN COMPONENTES QUÍMICOS</option>
+            <option value="M-8.4.03 - APORTE DE MATERIAL MEDIANTE SOLDADURA OVERLAY CON ACERO AL CARBONO EN EL EJE">M-8.4.03 - APORTE DE MATERIAL MEDIANTE SOLDADURA OVERLAY CON ACERO AL CARBONO EN EL EJE</option>
+            <option value="M-8.4.04 - RECTIFICADO DE EJES CON MEDIDA FINAL DE 45MM X 1670MM (INCLUYE PULIDO)">M-8.4.04 - RECTIFICADO DE EJES CON MEDIDA FINAL DE 45MM X 1670MM (INCLUYE PULIDO)</option>
+            <option value="M-8.4.05 - CROMADO FINAL DEL EJE (45MM X 1670MM) EN QUÍMICO DE CROMO DURO">M-8.4.05 - CROMADO FINAL DEL EJE (45MM X 1670MM) EN QUÍMICO DE CROMO DURO</option>
+            <option value="M-8.4.06 - LIMPIEZA SSPC-SP 1/12 AL INTERIOR DE CAMISA (100MM X 800MM)">M-8.4.06 - LIMPIEZA SSPC-SP 1/12 AL INTERIOR DE CAMISA (100MM X 800MM)</option>
+            <option value="M-8.4.07 - RECTIFICADO DE PARTE INTERNA DE CAMISA (100MM X 800MM, INCLUYE BRUÑIDO Y PULIDO)">M-8.4.07 - RECTIFICADO DE PARTE INTERNA DE CAMISA (100MM X 800MM, INCLUYE BRUÑIDO Y PULIDO)</option>
+            <option value="M-8.4.08 - APORTE DE MATERIAL MEDIANTE SOLDADURA OVERLAY A LAS ROSCAS DEL EJE">M-8.4.08 - APORTE DE MATERIAL MEDIANTE SOLDADURA OVERLAY A LAS ROSCAS DEL EJE</option>
+            <option value="M-8.4.09 - RECTIFICAR ROSCAS DE LA BASE DE FIJACIÓN TIPO HEMBRA (65 MM)">M-8.4.09 - RECTIFICAR ROSCAS DE LA BASE DE FIJACIÓN TIPO HEMBRA (65 MM)</option>
+            <option value="M-8.4.10 - RECTIFICAR ROSCAS DE LA BASE DE FIJACIÓN TIPO MACHO (65 MM)">M-8.4.10 - RECTIFICAR ROSCAS DE LA BASE DE FIJACIÓN TIPO MACHO (65 MM)</option>
+            <option value="M-8.4.11 - SUMINISTRO DE SELLO QUECKO COD: MPSA-100F">M-8.4.11 - SUMINISTRO DE SELLO QUECKO COD: MPSA-100F</option>
+            <option value="M-8.4.12 - SUMINISTRO DE SELLO RASCADOR COD: MCWN-(45X60X7)MM">M-8.4.12 - SUMINISTRO DE SELLO RASCADOR COD: MCWN-(45X60X7)MM</option>
+            <option value="M-8.4.13 - SUMINISTRO DE SELLO TIPO U COD: MUUL-45X55X10MM">M-8.4.13 - SUMINISTRO DE SELLO TIPO U COD: MUUL-45X55X10MM</option>
+            <option value="M-8.4.14 - SUMINISTRO DE GUÍA COD: MGF-15X2.5X7 DM">M-8.4.14 - SUMINISTRO DE GUÍA COD: MGF-15X2.5X7 DM</option>
+            <option value="M-8.4.15 - SUMINISTRO DE SELLO O-RING COD: MOR-84.3X5.7 MM">M-8.4.15 - SUMINISTRO DE SELLO O-RING COD: MOR-84.3X5.7 MM</option>
+            <option value="M-8.4.16 - SUMINISTRO DE SELLO O-RING COD: MOR-80.3X5.7 MM">M-8.4.16 - SUMINISTRO DE SELLO O-RING COD: MOR-80.3X5.7 MM</option>
+            <option value="M-8.4.17 - ARMADO Y PRUEBA FINALES DEL CILINDRO HIDRÁULICO (45x100x1670MM)">M-8.4.17 - ARMADO Y PRUEBA FINALES DEL CILINDRO HIDRÁULICO (45x100x1670MM)</option>
+            <option value="M-8.4.18 - COLOCACIÓN DEL EJE A MEDIDA ORIGINAL 45MM X 100MM X 1670MM">M-8.4.18 - COLOCACIÓN DEL EJE A MEDIDA ORIGINAL 45MM X 100MM X 1670MM</option>
+            <option value="M-8.4.19 - SUMINISTRO Y APLICACIÓN DE PINTURA PDVSA O-203, SISTEMA M-9A AL CILINDRO">M-8.4.19 - SUMINISTRO Y APLICACIÓN DE PINTURA PDVSA O-203, SISTEMA M-9A AL CILINDRO</option>
+          </optgroup>
+          <optgroup label="M-9.1 · SISTEMA GANGWAY - ESCALA PASARELA">
+            <option value="M-9.1.01 - DESMONTAJE Y TRASLADO DE GANGWAY / SOPORTE / ESCALA PASARELA / ESCALA TRIPODE DESDE MUELLE HASTA TALLER PROVISIONAL">M-9.1.01 - DESMONTAJE Y TRASLADO DE GANGWAY / SOPORTE / ESCALA PASARELA / ESCALA TRIPODE DESDE MUELLE HASTA TALLER PROVISIONAL</option>
+            <option value="M-9.1.02 - FABRICACIÓN Y REPARACIÓN DE PARTES Y COMPONENTES DEL SISTEMA GANGWAY - ESCALA">M-9.1.02 - FABRICACIÓN Y REPARACIÓN DE PARTES Y COMPONENTES DEL SISTEMA GANGWAY - ESCALA</option>
+            <option value="M-9.1.03 - SUMINISTRO, CONFECCIÓN E INSTALACIÓN DE TORNILLOS AVELLANADOS">M-9.1.03 - SUMINISTRO, CONFECCIÓN E INSTALACIÓN DE TORNILLOS AVELLANADOS</option>
+            <option value="M-9.1.04 - SUMINISTRO, CONFECCIÓN E INSTALACIÓN DE TORNILLOS HEXAGONALES">M-9.1.04 - SUMINISTRO, CONFECCIÓN E INSTALACIÓN DE TORNILLOS HEXAGONALES</option>
+            <option value="M-9.1.05 - SUMINISTRO, CONFECCIÓN E INSTALACIÓN DE TORNILLOS CABEZA REDONDA">M-9.1.05 - SUMINISTRO, CONFECCIÓN E INSTALACIÓN DE TORNILLOS CABEZA REDONDA</option>
+          </optgroup>
+          <optgroup label="M-9.2 · ESCALA TRÍPODE (ALUMINIUM DECKLADDER)">
+            <option value="M-9.2.01 - FABRICACIÓN Y REPARACIÓN DE PARTES Y COMPONENTES DEL SISTEMA ESCALA TRÍPODE">M-9.2.01 - FABRICACIÓN Y REPARACIÓN DE PARTES Y COMPONENTES DEL SISTEMA ESCALA TRÍPODE</option>
+          </optgroup>
+          <optgroup label="M-9.3 · ESTRUCTURA DE CUNA / SOPORTE GANGWAY">
+            <option value="M-9.3.01 - FABRICACIÓN Y REPARACIÓN DE PARTES Y COMPONENTES DEL SOPORTE DE SISTEMA GANGWAY">M-9.3.01 - FABRICACIÓN Y REPARACIÓN DE PARTES Y COMPONENTES DEL SOPORTE DE SISTEMA GANGWAY</option>
+            <option value="M-9.3.02 - FABRICACIÓN DE REFUERZOS (TIPO CAMISA) METÁLICOS SEGÚN API 570 / PDVSA PS-07-05-08 / ASME PCC-2 ART.2.6">M-9.3.02 - FABRICACIÓN DE REFUERZOS (TIPO CAMISA) METÁLICOS SEGÚN API 570 / PDVSA PS-07-05-08 / ASME PCC-2 ART.2.6</option>
+            <option value="M-9.3.03 - FABRICACIÓN DE WELDER BRANCH CONNECTIONS DE 10 Y 16''Ø">M-9.3.03 - FABRICACIÓN DE WELDER BRANCH CONNECTIONS DE 10 Y 16''Ø</option>
+          </optgroup>
+          <optgroup label="M-10 · ORDEN Y LIMPIEZA DEL ÁREA">
+            <option value="M-10.01 - LIMPIEZA, RECOLECCIÓN Y BOTE DE DESECHOS FERROSOS Y NO FERROSOS A DISTANCIAS MENORES A 200 METROS">M-10.01 - LIMPIEZA, RECOLECCIÓN Y BOTE DE DESECHOS FERROSOS Y NO FERROSOS A DISTANCIAS MENORES A 200 METROS</option>
+          </optgroup>
+          <optgroup label="M-11 · MANTENIMIENTO DE ESTRUCTURAS Y TUBERÍAS">
+            <option value="M-11.01 - APLICACIÓN DEL SISTEMA DE PINTURA ESP-5, O-201, COLOR ALUMINIO RAL 9006">M-11.01 - APLICACIÓN DEL SISTEMA DE PINTURA ESP-5, O-201, COLOR ALUMINIO RAL 9006</option>
+            <option value="M-11.02 - APLICACIÓN DEL SISTEMA DE PINTURA ESP-3, O-203, COLOR ALUMINIO RAL 9006 o GRIS RAL-7001">M-11.02 - APLICACIÓN DEL SISTEMA DE PINTURA ESP-3, O-203, COLOR ALUMINIO RAL 9006 o GRIS RAL-7001</option>
+            <option value="M-11.03 - FABRICACIÓN E INSTALACIÓN DE CONCHA DE SACRIFICIO EN TUBERÍA DE 6'' Y 20'' Ø">M-11.03 - FABRICACIÓN E INSTALACIÓN DE CONCHA DE SACRIFICIO EN TUBERÍA DE 6'' Y 20'' Ø</option>
+          </optgroup>
+          <optgroup label="M-12 · ACOPLE / DESACOPLE DE BRIDAS Y VÁLVULAS">
+            <option value="M-12.01 - ACOPLE O DESACOPLE DE BRIDAS ASME 16.5 DE 1/2'' HASTA 3'' - 150 LBS">M-12.01 - ACOPLE O DESACOPLE DE BRIDAS ASME 16.5 DE 1/2'' HASTA 3'' - 150 LBS</option>
+            <option value="M-12.02 - ACOPLE O DESACOPLE DE BRIDAS ASME 16.5 DE 4'' HASTA 8'' - 150 LBS">M-12.02 - ACOPLE O DESACOPLE DE BRIDAS ASME 16.5 DE 4'' HASTA 8'' - 150 LBS</option>
+            <option value="M-12.03 - ACOPLE O DESACOPLE DE BRIDAS ASME 16.5 DE 10'' HASTA 14'' - 150 LBS">M-12.03 - ACOPLE O DESACOPLE DE BRIDAS ASME 16.5 DE 10'' HASTA 14'' - 150 LBS</option>
+            <option value="M-12.04 - ACOPLE O DESACOPLE DE BRIDAS ASME 16.5 DE 16'' HASTA 18'' - 150 LBS">M-12.04 - ACOPLE O DESACOPLE DE BRIDAS ASME 16.5 DE 16'' HASTA 18'' - 150 LBS</option>
+            <option value="M-12.05 - ACOPLE O DESACOPLE DE BRIDAS ASME 16.5 DE 20'' HASTA 24'' - 150 LBS">M-12.05 - ACOPLE O DESACOPLE DE BRIDAS ASME 16.5 DE 20'' HASTA 24'' - 150 LBS</option>
+          </optgroup>
+          <optgroup label="M-13 · DISCOS CIEGOS EN BRIDAS">
+            <option value="M-13.01 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS ASME 16.5 DE 1/2'' HASTA 3'' - 150 LBS">M-13.01 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS ASME 16.5 DE 1/2'' HASTA 3'' - 150 LBS</option>
+            <option value="M-13.02 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS ASME 16.5 DE 4'' HASTA 8'' - 150 LBS">M-13.02 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS ASME 16.5 DE 4'' HASTA 8'' - 150 LBS</option>
+            <option value="M-13.03 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS ASME 16.5 DE 10'' HASTA 14'' - 150 LBS">M-13.03 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS ASME 16.5 DE 10'' HASTA 14'' - 150 LBS</option>
+            <option value="M-13.04 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS ASME 16.5 DE 16'' HASTA 18'' - 150 LBS">M-13.04 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS ASME 16.5 DE 16'' HASTA 18'' - 150 LBS</option>
+            <option value="M-13.05 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS ASME 16.5 DE 20'' HASTA 24'' - 150 LBS">M-13.05 - INSTALAR / DESINSTALAR DISCOS CIEGOS EN BRIDAS ASME 16.5 DE 20'' HASTA 24'' - 150 LBS</option>
+          </optgroup>
+          <optgroup label="M-14 · ALQUILER DE VEHÍCULO">
+            <option value="M-14.01 - ALQUILER DE VEHÍCULO TIPO SEDÁN AUTOMÁTICO">M-14.01 - ALQUILER DE VEHÍCULO TIPO SEDÁN AUTOMÁTICO</option>
+          </optgroup>
+          <optgroup label="M-15 · PROVISIÓN UNIDAD CENTRAL (DESMONTAJE)">
+            <option value="M-15.01 - DESMONTAJE SIN RECUPERACIÓN DE PERFILES METÁLICOS, TUBERÍAS, REJILLA GRATING, PLANCHAS EN MAL ESTADO">M-15.01 - DESMONTAJE SIN RECUPERACIÓN DE PERFILES METÁLICOS, TUBERÍAS, REJILLA GRATING, PLANCHAS EN MAL ESTADO</option>
+          </optgroup>
+          <optgroup label="M-16 · PROVISIÓN UNIDAD CENTRAL (AIRE)">
+            <option value="M-16.01 - SUMINISTRO E INSTALACIÓN DE EQUIPO DE AIRE ACONDICIONADO DE 18 TON">M-16.01 - SUMINISTRO E INSTALACIÓN DE EQUIPO DE AIRE ACONDICIONADO DE 18 TON</option>
+          </optgroup>
         </select>
       </div>
 
-      <!-- Carga de Fotos con Compresión Automática -->
+      <!-- Carga de Fotos con Vista Previa -->
       <div class="form-group">
         <label>Fotos del Trabajo: <span class="badge-optional">(Cámara o Galería)</span></label>
-        <input type="file" id="fotoInput" accept="image/*" multiple onchange="procesarFotos(event)">
+        <input type="file" id="fotoInput" accept="image/*" multiple onchange="procesarFotos(event)" style="padding: 8px; background: #f8f9fa;">
         <div class="photo-grid" id="photoGrid"></div>
       </div>
 
@@ -255,19 +388,250 @@
   </div>
 </div>
 
+<!-- MODAL ELEGANTE PARA AGREGAR NUEVOS ÍTEMS -->
+<div class="modal-overlay" id="modalAgregar">
+  <div class="modal-content">
+    <div class="modal-title" id="modalTitle">Agregar nuevo elemento</div>
+    <input type="text" id="modalInput" placeholder="Escribe el nombre...">
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-success" onclick="guardarNuevoItem()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ELEGANTE PARA SELECCIÓN MÚLTIPLE -->
+<div class="modal-overlay" id="modalSeleccion">
+  <div class="modal-content">
+    <div class="modal-title" id="modalSeleccionTitle">Seleccionar elementos</div>
+    <div class="select-list" id="modalSeleccionList"></div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="cerrarModalSeleccion()">Cancelar</button>
+      <button class="btn btn-success" onclick="confirmarSeleccion()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
 <script>
   // ==========================================
-  // CONFIGURACIÓN: PEGA TU URL DE APPS SCRIPT AQUÍ
+  // CONFIGURACIÓN
   // ==========================================
-  const APPS_SCRIPT_URL = 'AQUI_VA_TU_URL_DE_APPS_SCRIPT';
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyU3GuK4Bpv5Ax6XHrraDyuTMzdgbTc77mQhA9TnZUMWPl_qzc-lbiEsFZUcqwebzdF8w/exec';
+  const API_KEY = 'utopia_palito_2026_segura';
 
+  // Estado de la aplicación
   let fotosBase64 = [];
+  let selecciones = {
+    personalUtopia: [],
+    inspectorPdvsa: [],
+    equipos: []
+  };
+  
+  // Catálogos base (se pueden expandir)
+    const catalogosBase = {
+    personalUtopia: [
+      "Cristian Álvarez - Control de Avance",
+      "José Acarado - Gerente de Proyecto",
+      "Milagros Guaz - Gerente Admin / Planificación",
+      "William Chen - Coordinador / Planificación",
+      "Jimena Jiménez - QAQC / Coordinador",
+      "Richard - QAQC / Inspector",
+      "Nadeida - SIAHO / Analista",
+      "Magdalena - SIAHO / Coordinador",
+      "Yusmani - Asistente Admin",
+      "Omar Morillo - Relaciones Laboratorio",
+      "Emily Mijares - Logística / Coordinador",
+      "Luisana Rojas - Logística / Analista",
+      "Yunior - Conductor",
+      "José Lacava - Mecánico",
+      "Jorge Lacava - Mecánico",
+      "Cidick Virguez - Instrumentista",
+      "Nevis - Electricista",
+      "Richard Morello",
+      "Yare Ojeda - Técnico Limpieza",
+      "Maicol",
+      "Gabriel",
+      "Youisbeg - Fabricador / Soldador",
+      "Hector - Ayudante",
+      "Cuadrilla Mixta Metalmecánica"
+    ],
+    inspectorPdvsa: [
+      "Henry Leal - Gerente Técnico (GTe)",
+      "Yorgram - Supervisor",
+      "Hector Daniel - Superintendente",
+      "José Hernández - Coordinador",
+      "Wilman Herrera - Supervisor",
+      "R. López",
+      "J. Verástegui",
+      "Kariel"
+    ],
+    equipos: [
+      "Pickman",
+      "Montacargas 5-8T",
+      "Camión Vacuum 15m³",
+      "Hidrojet 5000 PSI",
+      "Camión 350",
+      "Grúa Telescópica 60T",
+      "Torquímetro",
+      "Bruñidora",
+      "Torre de Luz"
+    ]
+  };
 
-  document.addEventListener("DOMContentLoaded", () => {
+  let modalActual = null; // Para saber qué campo estamos editando
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    await cargarCatalogosLocales();
     actualizarContadorPendientes();
   });
 
-  // Compresión automática de fotos vía HTML5 Canvas
+  // ==========================================
+  // GESTIÓN DE CATÁLOGOS Y SELECCIÓN
+  // ==========================================
+  async function cargarCatalogosLocales() {
+    // Cargar elementos agregados por el usuario previamente
+    const extraPersonal = await localforage.getItem('extra_personalUtopia') || [];
+    const extraInspectores = await localforage.getItem('extra_inspectorPdvsa') || [];
+    const extraEquipos = await localforage.getItem('extra_equipos') || [];
+    const extraUbicaciones = await localforage.getItem('extra_ubicacion') || [];
+    const extraCasos = await localforage.getItem('extra_caso') || [];
+
+    // Fusionar con los base
+    catalogosBase.personalUtopia = [...new Set([...catalogosBase.personalUtopia, ...extraPersonal])];
+    catalogosBase.inspectorPdvsa = [...new Set([...catalogosBase.inspectorPdvsa, ...extraInspectores])];
+    catalogosBase.equipos = [...new Set([...catalogosBase.equipos, ...extraEquipos])];
+    
+    // Agregar opciones extra a los selects de ubicación y caso
+    const selectUbicacion = document.getElementById('ubicacion');
+    extraUbicaciones.forEach(u => {
+      if (![...selectUbicacion.options].some(o => o.value === u)) {
+        selectUbicacion.add(new Option(u, u));
+      }
+    });
+
+    const selectCaso = document.getElementById('idCaso');
+    extraCasos.forEach(c => {
+      if (![...selectCaso.options].some(o => o.value === c)) {
+        selectCaso.add(new Option(c, c));
+      }
+    });
+  }
+
+  function renderTags(tipo) {
+    const container = document.getElementById(`tags-${tipo}`);
+    container.innerHTML = '';
+    selecciones[tipo].forEach((item, index) => {
+      const tag = document.createElement('div');
+      tag.className = 'tag';
+      tag.innerHTML = `${item} <span class="tag-remove" onclick="removerTag('${tipo}', ${index})">✕</span>`;
+      container.appendChild(tag);
+    });
+  }
+
+  function removerTag(tipo, index) {
+    selecciones[tipo].splice(index, 1);
+    renderTags(tipo);
+  }
+
+  // ==========================================
+  // MODALES
+  // ==========================================
+  function abrirModal(tipo) {
+    modalActual = tipo;
+    const titulos = {
+      ubicacion: 'Nombre de la Nueva Ubicación:',
+      caso: 'Identificador del Nuevo Caso/Equipo:',
+      personalUtopia: 'Nombre del Nuevo Personal de Utopía/LA ALIADA:',
+      inspectorPdvsa: 'Nombre del Nuevo Inspector PDVSA:',
+      equipos: 'Nombre del Nuevo Equipo/Herramienta:'
+    };
+    document.getElementById('modalTitle').innerText = titulos[tipo] || 'Agregar nuevo';
+    document.getElementById('modalInput').value = '';
+    document.getElementById('modalAgregar').classList.add('active');
+    setTimeout(() => document.getElementById('modalInput').focus(), 100);
+  }
+
+  function cerrarModal() {
+    document.getElementById('modalAgregar').classList.remove('active');
+    modalActual = null;
+  }
+
+  async function guardarNuevoItem() {
+    const valor = document.getElementById('modalInput').value.trim();
+    if (!valor) return;
+
+    if (modalActual === 'ubicacion') {
+      const select = document.getElementById('ubicacion');
+      select.add(new Option(valor, valor));
+      select.value = valor;
+      let extra = await localforage.getItem('extra_ubicacion') || [];
+      if (!extra.includes(valor)) { extra.push(valor); await localforage.setItem('extra_ubicacion', extra); }
+    } 
+    else if (modalActual === 'caso') {
+      const select = document.getElementById('idCaso');
+      select.add(new Option(valor, valor));
+      select.value = valor;
+      let extra = await localforage.getItem('extra_caso') || [];
+      if (!extra.includes(valor)) { extra.push(valor); await localforage.setItem('extra_caso', extra); }
+    } 
+    else {
+      // Para personal, inspectores o equipos
+      if (!catalogosBase[modalActual].includes(valor)) {
+        catalogosBase[modalActual].push(valor);
+        let extra = await localforage.getItem(`extra_${modalActual}`) || [];
+        extra.push(valor);
+        await localforage.setItem(`extra_${modalActual}`, extra);
+      }
+      // Agregar automáticamente a la selección actual
+      if (!selecciones[modalActual].includes(valor)) {
+        selecciones[modalActual].push(valor);
+        renderTags(modalActual);
+      }
+    }
+    cerrarModal();
+  }
+
+  function abrirModalSeleccion(tipo) {
+    modalActual = tipo;
+    const titulos = {
+      personalUtopia: 'Seleccionar Personal',
+      inspectorPdvsa: 'Seleccionar Inspector',
+      equipos: 'Seleccionar Equipos'
+    };
+    document.getElementById('modalSeleccionTitle').innerText = titulos[tipo];
+    
+    const list = document.getElementById('modalSeleccionList');
+    list.innerHTML = '';
+    
+    catalogosBase[tipo].forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'select-item';
+      const isChecked = selecciones[tipo].includes(item) ? 'checked' : '';
+      div.innerHTML = `<label style="width:100%; display:flex; align-items:center; gap:10px; cursor:pointer; margin:0;">
+        <input type="checkbox" value="${item}" ${isChecked} style="width:18px; height:18px; accent-color: var(--primary);">
+        ${item}
+      </label>`;
+      list.appendChild(div);
+    });
+    
+    document.getElementById('modalSeleccion').classList.add('active');
+  }
+
+  function cerrarModalSeleccion() {
+    document.getElementById('modalSeleccion').classList.remove('active');
+    modalActual = null;
+  }
+
+  function confirmarSeleccion() {
+    const checkboxes = document.querySelectorAll('#modalSeleccionList input[type="checkbox"]:checked');
+    selecciones[modalActual] = Array.from(checkboxes).map(cb => cb.value);
+    renderTags(modalActual);
+    cerrarModalSeleccion();
+  }
+
+  // ==========================================
+  // MANEJO DE FOTOS
+  // ==========================================
   function comprimirFoto(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -281,15 +645,9 @@
           let height = img.height;
 
           if (width > height) {
-            if (width > MAX_WIDTH) {
-              height *= MAX_WIDTH / width;
-              width = MAX_WIDTH;
-            }
+            if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
           } else {
-            if (height > MAX_HEIGHT) {
-              width *= MAX_HEIGHT / height;
-              height = MAX_HEIGHT;
-            }
+            if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
           }
 
           canvas.width = width;
@@ -297,8 +655,10 @@
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, width, height);
 
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
-          resolve(dataUrl);
+          resolve({
+            base64: canvas.toDataURL("image/jpeg", 0.7),
+            mimeType: "image/jpeg"
+          });
         };
         img.onerror = reject;
         img.src = e.target.result;
@@ -312,20 +672,18 @@
     const files = event.target.files;
     if (!files || files.length === 0) return;
 
+    mostrarAlerta("⏳ Comprimiendo fotos...", "info");
     for (let file of Array.from(files)) {
       try {
-        const base64Comprimido = await comprimirFoto(file);
-        fotosBase64.push({
-          base64: base64Comprimido,
-          mimeType: "image/jpeg"
-        });
-        renderFotos();
+        const fotoComprimida = await comprimirFoto(file);
+        fotosBase64.push(fotoComprimida);
       } catch (err) {
         console.error("Error comprimiendo foto:", err);
-        mostrarAlerta("❌ No se pudo procesar una de las imágenes.", "danger");
       }
     }
-    event.target.value = "";
+    renderFotos();
+    event.target.value = ""; // Limpiar input para permitir seleccionar la misma foto de nuevo
+    mostrarAlerta("", ""); // Ocultar mensaje
   }
 
   function renderFotos() {
@@ -347,32 +705,15 @@
     renderFotos();
   }
 
-  function agregarOpcion(selectId, promptText) {
-    const nuevoValor = prompt(promptText);
-    if (nuevoValor && nuevoValor.trim() !== "") {
-      const select = document.getElementById(selectId);
-      const option = document.createElement("option");
-      option.value = nuevoValor.trim();
-      option.text = nuevoValor.trim();
-      select.add(option);
-      select.value = nuevoValor.trim();
-    }
-  }
-
-  function agregarEquipoCheckbox() {
-    const nuevoEquipo = prompt("Nombre del Nuevo Equipo/Herramienta:");
-    if (nuevoEquipo && nuevoEquipo.trim() !== "") {
-      const group = document.getElementById("equiposGroup");
-      const label = document.createElement("label");
-      label.className = "checkbox-label";
-      label.innerHTML = `<input type="checkbox" name="equipoItem" value="${nuevoEquipo.trim()}" checked> ${nuevoEquipo.trim()}`;
-      group.appendChild(label);
-    }
-  }
-
+  // ==========================================
+  // ENVÍO Y SINCRONIZACIÓN
+  // ==========================================
   document.getElementById("bitacoraForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    
+    const btnGuardar = document.getElementById("btnGuardar");
+    btnGuardar.disabled = true;
+    btnGuardar.innerText = "⏳ Procesando...";
+
     try {
       const now = new Date();
       const timestampId = "AST-" + now.getFullYear() +
@@ -387,63 +728,71 @@
       if (document.getElementById("permIsoART").checked) permisologia.push("ART Aprobado");
       if (document.getElementById("permIsoCharla").checked) permisologia.push("Charla Realizada");
 
-      const equiposSeleccionados = [];
-      document.querySelectorAll('input[name="equipoItem"]:checked').forEach(cb => {
-        equiposSeleccionados.push(cb.value);
-      });
+      // Recopilar catálogos nuevos para sincronización híbrida
+      const catalogosNuevos = {
+        personal: await localforage.getItem('extra_personalUtopia') || [],
+        inspectores: await localforage.getItem('extra_inspectorPdvsa') || [],
+        equipos: await localforage.getItem('extra_equipos') || [],
+        ubicaciones: await localforage.getItem('extra_ubicacion') || [],
+        casos: await localforage.getItem('extra_caso') || []
+      };
 
       const registro = {
+        apiKey: API_KEY,
         ID_Asiento: timestampId,
         Fecha_Hora: now.toLocaleString("es-VE"),
         Ubicacion: document.getElementById("ubicacion").value,
         ID_Caso: document.getElementById("idCaso").value,
         Actividad_Descripcion: document.getElementById("actividad").value,
         Estado_Caso: document.getElementById("estadoCaso").value,
-        Personal_Utopia: document.getElementById("personalUtopia").value,
-        Inspector_PDVSA: document.getElementById("inspectorPdvsa").value,
-        Equipos_Herramientas: equiposSeleccionados.join(" | "),
+        Personal_Utopia: selecciones.personalUtopia.join(" | "),
+        Inspector_PDVSA: selecciones.inspectorPdvsa.join(" | "),
+        Equipos_Herramientas: selecciones.equipos.join(" | "),
         Permisologia_SIHO: permisologia.join(" | "),
         Observaciones_Desviaciones: document.getElementById("observaciones").value,
         Partida_Opcional: document.getElementById("partidaOpcional").value,
-        fotos: fotosBase64
+        fotos: fotosBase64,
+        catalogos_nuevos: catalogosNuevos
       };
 
-      let guardados = JSON.parse(localStorage.getItem("bitacora_offline") || "[]");
+      let guardados = await localforage.getItem("bitacora_offline") || [];
       guardados.push(registro);
-      localStorage.setItem("bitacora_offline", JSON.stringify(guardados));
+      await localforage.setItem("bitacora_offline", guardados);
 
-      mostrarAlerta("✅ ¡Asiento guardado localmente (Offline)! Pendiente por sincronizar.", "success");
+      mostrarAlerta("✅ ¡Asiento guardado localmente! Pendiente por sincronizar.", "success");
 
+      // Resetear formulario
       document.getElementById("bitacoraForm").reset();
       fotosBase64 = [];
+      selecciones = { personalUtopia: [], inspectorPdvsa: [], equipos: [] };
+      renderTags('personalUtopia');
+      renderTags('inspectorPdvsa');
+      renderTags('equipos');
       renderFotos();
       actualizarContadorPendientes();
 
       if (navigator.onLine) {
-        sincronizarDatos();
+        await sincronizarDatos();
       }
     } catch (err) {
       console.error("Error guardando asiento:", err);
-      mostrarAlerta("❌ Error al guardar localmente: " + err.message, "danger");
+      mostrarAlerta("❌ Error al guardar: " + err.message, "danger");
+    } finally {
+      btnGuardar.disabled = false;
+      btnGuardar.innerText = "💾 Guardar Asiento en Bitácora";
     }
   });
 
   async function sincronizarDatos() {
-    let guardados = JSON.parse(localStorage.getItem("bitacora_offline") || "[]");
+    let guardados = await localforage.getItem("bitacora_offline") || [];
     if (guardados.length === 0) {
-      mostrarAlerta("No hay registros pendientes por sincronizar.", "info");
-      return;
-    }
-
-    if (APPS_SCRIPT_URL === 'AQUI_VA_TU_URL_DE_APPS_SCRIPT') {
-      alert("⚠️ Recuerda colocar tu URL real de Apps Script en la línea 23.");
+      mostrarAlerta("✅ No hay registros pendientes por sincronizar.", "info");
       return;
     }
 
     const btnSync = document.getElementById("btnSync");
     btnSync.innerText = "Enviando...";
     btnSync.disabled = true;
-
     let pendientesRestantes = [];
 
     for (let i = 0; i < guardados.length; i++) {
@@ -464,20 +813,20 @@
       }
     }
 
-    localStorage.setItem("bitacora_offline", JSON.stringify(pendientesRestantes));
+    await localforage.setItem("bitacora_offline", pendientesRestantes);
     btnSync.disabled = false;
     btnSync.innerText = "⚡ Sincronizar";
     actualizarContadorPendientes();
 
     if (pendientesRestantes.length === 0) {
-      mostrarAlerta("✅ ¡Todos los asientos y fotos se sincronizaron con Google Sheets!", "success");
+      mostrarAlerta("✅ ¡Todos los asientos se sincronizaron con Google Sheets!", "success");
     } else {
-      mostrarAlerta(`⚠️ Se enviaron algunos datos, pero quedan ${pendientesRestantes.length} pendientes por falta de señal.`, "info");
+      mostrarAlerta(`⚠️ Quedan ${pendientesRestantes.length} pendientes por falta de señal.`, "info");
     }
   }
 
-  function actualizarContadorPendientes() {
-    let guardados = JSON.parse(localStorage.getItem("bitacora_offline") || "[]");
+  async function actualizarContadorPendientes() {
+    let guardados = await localforage.getItem("bitacora_offline") || [];
     const countSpan = document.getElementById("syncStatus");
     const syncBar = document.getElementById("syncBar");
     countSpan.innerText = `Pendientes: ${guardados.length} registro(s)`;
@@ -491,9 +840,13 @@
 
   function mostrarAlerta(msg, type) {
     const alert = document.getElementById("statusAlert");
+    if (!msg) {
+      alert.style.display = "none";
+      return;
+    }
     alert.innerText = msg;
     alert.className = `status-msg ${type}`;
-    setTimeout(() => { alert.style.display = "none"; }, 5000);
+    setTimeout(() => { alert.style.display = "none"; }, 4000);
   }
 </script>
 </body>
