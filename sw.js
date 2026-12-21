@@ -1,5 +1,5 @@
 // sw.js - Service Worker para cacheo offline
-const CACHE_NAME = 'bitacora-palito-v1';
+const CACHE_NAME = 'bitacora-palito-v2';
 const urlsToCache = [
   './',
   './index.html',
