@@ -202,7 +202,7 @@
       <!-- Partida Contractual -->
       <div class="form-group">
         <label for="partidaOpcional">Partida Contractual: <span class="badge-optional">(Opcional - Llenado por QA/QC)</span></label>
-                <select id="partidaOpcional">
+        <select id="partidaOpcional">
           <option value="">-- Dejar en blanco si no aplica --</option>
           <optgroup label="M-1 · INSTALACIONES PROVISIONALES">
             <option value="M-1.01 - MOVILIZACIÓN DE INSTALACIONES PROVISIONALES">M-1.01 - MOVILIZACIÓN DE INSTALACIONES PROVISIONALES</option>
@@ -428,7 +428,7 @@
   };
   
   // Catálogos base (se pueden expandir)
-    const catalogosBase = {
+  const catalogosBase = {
     personalUtopia: [
       "Cristian Álvarez - Control de Avance",
       "José Acarado - Gerente de Proyecto",
@@ -480,8 +480,23 @@
 
   let modalActual = null; // Para saber qué campo estamos editando
 
+  // ==========================================
+  // INICIALIZACIÓN - OFFLINE FIRST
+  // ==========================================
   document.addEventListener("DOMContentLoaded", async () => {
+    // 1. Cargar SIEMPRE desde localForage primero (funciona offline)
     await cargarCatalogosLocales();
+    
+    // 2. Si hay internet, actualizar desde Sheets en segundo plano
+    if (navigator.onLine) {
+      try {
+        await descargarCatalogosDesdeSheets();
+      } catch (err) {
+        console.log("No se pudieron descargar catálogos, usando locales:", err);
+      }
+    }
+    
+    // 3. Actualizar contador de pendientes
     actualizarContadorPendientes();
   });
 
@@ -489,14 +504,14 @@
   // GESTIÓN DE CATÁLOGOS Y SELECCIÓN
   // ==========================================
   async function cargarCatalogosLocales() {
-    // Cargar elementos agregados por el usuario previamente
+    // Cargar elementos agregados por el usuario previamente (desde localForage)
     const extraPersonal = await localforage.getItem('extra_personalUtopia') || [];
     const extraInspectores = await localforage.getItem('extra_inspectorPdvsa') || [];
     const extraEquipos = await localforage.getItem('extra_equipos') || [];
     const extraUbicaciones = await localforage.getItem('extra_ubicacion') || [];
     const extraCasos = await localforage.getItem('extra_caso') || [];
 
-    // Fusionar con los base
+    // Fusionar con los base (sin duplicados)
     catalogosBase.personalUtopia = [...new Set([...catalogosBase.personalUtopia, ...extraPersonal])];
     catalogosBase.inspectorPdvsa = [...new Set([...catalogosBase.inspectorPdvsa, ...extraInspectores])];
     catalogosBase.equipos = [...new Set([...catalogosBase.equipos, ...extraEquipos])];
@@ -515,6 +530,36 @@
         selectCaso.add(new Option(c, c));
       }
     });
+  }
+
+  // Nueva función: Descargar catálogos desde Google Sheets y guardar en localForage
+  async function descargarCatalogosDesdeSheets() {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: "GET",
+      mode: "cors"
+    });
+    const data = await res.json();
+    
+    if (data.result === "success" && data.catalogos) {
+      // Guardar los catálogos descargados en localForage para la próxima vez (offline)
+      if (data.catalogos.personal) {
+        await localforage.setItem('extra_personalUtopia', data.catalogos.personal);
+      }
+      if (data.catalogos.inspectores) {
+        await localforage.setItem('extra_inspectorPdvsa', data.catalogos.inspectores);
+      }
+      if (data.catalogos.ubicaciones) {
+        await localforage.setItem('extra_ubicacion', data.catalogos.ubicaciones);
+      }
+      if (data.catalogos.equipos) {
+        await localforage.setItem('extra_equipos', data.catalogos.equipos);
+      }
+      if (data.catalogos.casos) {
+        await localforage.setItem('extra_caso', data.catalogos.casos);
+      }
+      
+      console.log("✅ Catálogos actualizados desde Sheets y guardados localmente");
+    }
   }
 
   function renderTags(tipo) {
